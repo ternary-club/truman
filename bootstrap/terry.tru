@@ -186,6 +186,8 @@ var vninit: word[vcap]
 var vinit: word[vcap]
 var vstr: tryte[vcap]
 var vaddr: word[vcap]
+var vline: word[vcap]
+var vcol: word[vcap]
 var nvar: word
 var lpool: word[lpcap]
 var lptop: word
@@ -1884,11 +1886,21 @@ func materialize_sign(dest: word)
     place(e)
 end
 
+func compare_source(e: word, w: word): word
+    if nkind[e] == e_reg then
+        if view_trits((nval[e] + 4) / 9) > w then
+            emit(op_mov, tmp(w), nval[e])
+            return tmp(w)
+        end
+    end
+    return leaf_source(e, w)
+end
+
 func gen_condition(c: word)
     if (nkind[c] == e_binary) + (nop[c] == o_cmp) > 1 then
         if is_leaf(nb[c]) == 1 then
             gen_expr(na[c], 27)
-            emit(op_cmp, r_h3, leaf_source(nb[c], 27))
+            emit(op_cmp, r_h3, compare_source(nb[c], 27))
         else
             gen_expr(nb[c], 27)
             emit(op_push, r_h3, 0)
@@ -1951,13 +1963,27 @@ func gen_triple(e: word)
             print_str("this expression is too complex for a triple; use registers")
             die()
         end
-        if nkind[nb[e]] != e_reg then
+        if nkind[nb[e]] == e_reg then
+            gen_triple(na[e])
+            emit(ocode[obase[nop[e]]], 38, nval[nb[e]])
+            return
+        end
+        if is_const(nb[e]) == 0 then
             gfail()
-            print_str("in a triple expression the right operand must be a register")
+            print_str("in a triple expression the right operand must be a register or a constant")
             die()
         end
+        var spill: word = 32
+        if ak == e_reg then
+            if (nval[na[e]] + 4) % 9 < 3 then
+                spill = 35
+            end
+        end
+        emit(op_push, spill, 0)
+        emit_imm(op_ldi, spill, nb[e], 81)
         gen_triple(na[e])
-        emit(ocode[obase[nop[e]]], 38, nval[nb[e]])
+        emit(ocode[obase[nop[e]]], 38, spill)
+        emit(op_pop, spill, 0)
         return
     end
     if k == e_unary then
@@ -2082,7 +2108,11 @@ func gen_node(e: word, w: word)
         end
         if is_leaf(nb[e]) == 1 then
             gen_expr(na[e], w)
-            emit(op, r, leaf_source(nb[e], w))
+            if nop[e] == o_cmp then
+                emit(op, r, compare_source(nb[e], w))
+            else
+                emit(op, r, leaf_source(nb[e], w))
+            end
         else
             gen_expr(nb[e], w)
             emit(op_push, r, 0)
@@ -2219,6 +2249,8 @@ end
 
 func declaration()
     var is_const_decl: word = 0
+    var dl: word = tl
+    var dc: word = tc
     var w: word = size_width(tv)
     if sinfo[tv] == 4 then
         is_const_decl = 1
@@ -2344,6 +2376,8 @@ func declaration()
     vninit[nvar] = ninit
     vinit[nvar] = init
     vstr[nvar] = str
+    vline[nvar] = dl
+    vcol[nvar] = dc
     nvar += 1
 end
 
@@ -2926,6 +2960,20 @@ func layout()
     end
     data_end = layout_a
     layout_ready = 1
+    if data_end > 14348907 then
+        gl = 1
+        gc = 1
+        for layout_v = 0 to nvar - 1 do
+            if vaddr[layout_v] + vcount[layout_v] * (dwidth(vdecl[layout_v]) / 9) > 14348907 then
+                gl = vline[layout_v]
+                gc = vcol[layout_v]
+                break
+            end
+        end
+        gfail()
+        print_str("the program does not fit in 14348907 trytes of memory")
+        die()
+    end
 end
 
 func expr_width(k: word): word

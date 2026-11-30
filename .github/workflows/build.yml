@@ -62,5 +62,5 @@ jobs:
           cmake -S truman -B truman/build -DCMAKE_BUILD_TYPE=Release \
             -DFETCHCONTENT_SOURCE_DIR_TAYLOR=$PWD/taylor -DFETCHCONTENT_SOURCE_DIR_TERRYC=$PWD/terryc
           cmake --build truman/build
-      - name: Stage 1 fixed point
+      - name: Stage 1 and stage 2 fixed points
         run: JOBS=4 sh truman/bootstrap/fixed_point.sh

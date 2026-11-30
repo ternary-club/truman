@@ -35,8 +35,8 @@ end
 - Reports every error in one pass, with line and column, in plain text or JSON, in the same format as
   TERRYC.
 - A documented calling convention shared with hand-written TERRY.
-- Bootstrapping: a TERRY assembler written in TRUMAN that runs on TAYLOR and reproduces its own `.ter`
-  byte for byte.
+- Bootstrapping: a TERRY assembler and a TRUMAN compiler, both written in TRUMAN, that run on TAYLOR and
+  reproduce their own builds byte for byte, so the whole toolchain rebuilds itself on the ternary machine.
 
 **Contract**
 - A written language contract, a Quint model of control flow and the calling convention linked to the
@@ -50,7 +50,7 @@ end
 | `src/`, `include/` | The compiler library |
 | `cli/` | The `truman` command |
 | `tests/` | Programs run on TAYLOR, and rejected programs with their diagnostics |
-| `bootstrap/` | Stage 1 of bootstrapping: a TERRY assembler in TRUMAN, and its fixed-point check |
+| `bootstrap/` | Bootstrapping: a TERRY assembler (stage 1) and a TRUMAN compiler (stage 2) written in TRUMAN, and their fixed-point checks |
 
 ## Status
 

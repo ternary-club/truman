@@ -1,0 +1,5279 @@
+const lexthr = 141214768239
+const srccap = 400000
+const lcap = 20000
+const hsize = 8192
+const namecap = 4000
+const npcap = 40000
+const sccap = 30000
+const xcap = 60000
+const lpcap = 40000
+const tscap = 8000
+const scap = 16000
+const bkcap = 8000
+const vdcap = 4000
+const dcap = 3000
+const pcap = 12000
+const lbase = 4000
+const ycap = 6000
+const codecap = 1200000
+const datacap = 200000
+const poolcap = 100000
+const strcap = 10000
+const bw = 170
+const bigcap = 1000
+const ascap = 400
+const msgcap = 600
+const max_expr_depth = 40
+const max_parse_depth = 16
+const max_block_depth = 16
+
+const k_eof = 0
+const k_nl = 1
+const k_name = 2
+const k_kw = 3
+const k_num = 4
+const k_str = 5
+const k_op = 6
+const k_punct = 7
+const k_bad = 8
+
+const w_const = 1
+const w_var = 2
+const w_func = 3
+const w_end = 4
+const w_return = 5
+const w_if = 6
+const w_then = 7
+const w_elif = 8
+const w_else = 9
+const w_while = 10
+const w_do = 11
+const w_for = 12
+const w_to = 13
+const w_step = 14
+const w_when = 15
+const w_is = 16
+const w_less = 17
+const w_equal = 18
+const w_greater = 19
+const w_break = 20
+const w_continue = 21
+const w_and = 22
+const w_or = 23
+const w_not = 24
+const w_xor = 25
+const w_true = 26
+const w_false = 27
+const w_unknown = 28
+const w_trit = 29
+const w_tryte = 30
+const w_word = 31
+const w_triple = 32
+const n_print = 33
+const n_print_trits = 34
+const n_print_char = 35
+const n_print_str = 36
+const n_read_char = 37
+const n_read_int = 38
+const n_eof = 39
+const n_open = 40
+const n_read = 41
+const n_write = 42
+const n_close = 43
+const n_len = 44
+const n_exit = 45
+const n_main = 46
+
+const o_cmp = 1
+const o_nand = 15
+const o_nor = 16
+const o_any = 17
+const o_cons = 18
+const o_sum = 19
+const o_inc = 20
+const o_dec = 21
+const o_ist = 22
+const o_isu = 23
+const o_isf = 24
+const o_clu = 25
+const o_le = 27
+const o_ge = 28
+const o_eq = 29
+const o_ne = 30
+const o_plus = 39
+const o_minus = 40
+const o_times = 41
+const o_div = 42
+const o_mod = 43
+const o_and = 44
+const o_or = 45
+const o_xor = 46
+const o_tilde = 47
+const o_lt = 48
+const o_gt = 49
+const o_assign = 50
+const o_colon = 51
+const o_not = 52
+const o_kand = 53
+const o_kor = 54
+const o_kxor = 55
+
+const x_num = 1
+const x_str = 2
+const x_name = 3
+const x_index = 4
+const x_call = 5
+const x_unary = 6
+const x_binary = 7
+const x_raw = 8
+
+const s_var = 1
+const s_assign = 2
+const s_call = 3
+const s_return = 4
+const s_if = 5
+const s_when = 6
+const s_while = 7
+const s_for = 8
+const s_break = 9
+const s_continue = 10
+
+const d_const = 1
+const d_var = 2
+const d_func = 3
+
+const y_const = 1
+const y_global = 2
+const y_local = 3
+const y_func = 4
+
+const sh_scalar = 0
+const sh_array = 1
+const sh_ref = 2
+
+var inpath: tryte[1024]
+var inpath_n: word
+var outpath: tryte[1024]
+var outpath_n: word
+
+var src: tryte[srccap]
+var srcn: word
+var rbuf: tryte[2187]
+var lstart: word[lcap]
+var nlines: word
+var ccls: tryte[256]
+var hept: tryte[256]
+
+var tgt: word
+var code: tryte[codecap]
+var cn: word
+var dat: tryte[datacap]
+var dn: word
+var pool: tryte[poolcap]
+var pn: word
+var msg: tryte[msgcap]
+var mn: word
+var msave: word
+var numb: tryte[100]
+
+var nerr: word
+var bl: word
+var bc: word
+var bmsg: tryte[msgcap]
+var bmn: word
+var herel: word = 1
+var herec: word = 1
+
+var htab: word[hsize]
+var nst: word[namecap]
+var nln: tryte[namecap]
+var npool: tryte[npcap]
+var nptop: word
+var nnames: word
+var nbuf: tryte[64]
+var nbn: word
+var nh: word
+
+var opst: tryte[64]
+var opln: tryte[64]
+var optx: tryte[200]
+var optop: word
+var optxn: word
+var oplogic: tryte[64]
+var ophead: tryte[128]
+var opnext: tryte[64]
+var oplev: tryte[64]
+var opun: tryte[64]
+var opasg: tryte[64]
+
+var bt: tryte[bigcap * bw]
+var btop: word
+var macc: word[400]
+var dd: tryte[200]
+
+func errpos_print()
+    print_str(inpath, inpath_n)
+    print_char(':')
+    print(bl)
+    print_char(':')
+    print(bc)
+    print_str(": error: ")
+    print_str(bmsg, bmn)
+    print_char('\n')
+end
+
+func finish()
+    if nerr > 0 then
+        errpos_print()
+        exit(1)
+    end
+end
+
+func mbeg()
+    msave = tgt
+    tgt = 3
+    mn = 0
+end
+
+func msg_less(): word
+    var i: word = 0
+    while (i < mn) and (i < bmn) do
+        if msg[i] != bmsg[i] then
+            if msg[i] < bmsg[i] then
+                return 1
+            end
+            return 0
+        end
+        i += 1
+    end
+    if mn < bmn then
+        return 1
+    end
+    return 0
+end
+
+func diag(l: word, c: word)
+    tgt = msave
+    nerr += 1
+    var better: word = 0
+    if bl == 0 then
+        better = 1
+    elif l < bl then
+        better = 1
+    elif l == bl then
+        if c < bc then
+            better = 1
+        elif c == bc then
+            better = msg_less()
+        end
+    end
+    if better == 1 then
+        bl = l
+        bc = c
+        var i: word
+        for i = 0 to mn - 1 do
+            bmsg[i] = msg[i]
+        end
+        bmn = mn
+    end
+end
+
+func fatal(l: word, c: word)
+    diag(l, c)
+    finish()
+end
+
+func too_big()
+    mbeg()
+    lit("the program exceeds a capacity of this compiler", 47)
+    fatal(herel, herec)
+end
+
+func too_deep()
+    mbeg()
+    lit("the program is nested deeper than this compiler supports", 56)
+    fatal(herel, herec)
+end
+
+func ch(c: word)
+    if tgt == 0 then
+        if cn >= codecap then
+            too_big()
+        end
+        code[cn] = c
+        cn += 1
+    elif tgt == 2 then
+        if pn >= poolcap then
+            too_big()
+        end
+        pool[pn] = c
+        pn += 1
+    elif tgt == 1 then
+        if dn >= datacap then
+            too_big()
+        end
+        dat[dn] = c
+        dn += 1
+    elif mn < msgcap then
+        msg[mn] = c
+        mn += 1
+    end
+end
+
+func lit(s: tryte[], n: word)
+    var i: word
+    for i = 0 to n - 1 do
+        ch(s[i])
+    end
+end
+
+func num(v: word)
+    var n: word = 0
+    var d: word
+    if v < 0 then
+        ch('-')
+        v = -v
+    end
+    while true do
+        d = v % 10
+        numb[n] = d + 48
+        n += 1
+        v /= 10
+        if v == 0 then
+            break
+        end
+    end
+    while n > 0 do
+        n -= 1
+        ch(numb[n])
+    end
+end
+
+func nm(id: word)
+    var i: word
+    var s: word = nst[id]
+    for i = 0 to nln[id] - 1 do
+        ch(npool[s + i])
+    end
+end
+
+func mq(id: word)
+    ch('\'')
+    nm(id)
+    ch('\'')
+end
+
+func intern(): word
+    var h: word = nh
+    var s: word
+    var i: word
+    while true do
+        s = htab[h]
+        if s == 0 then
+            nnames += 1
+            if (nnames >= namecap) or (nptop + nbn >= npcap) then
+                too_big()
+            end
+            nst[nnames] = nptop
+            nln[nnames] = nbn
+            for i = 0 to nbn - 1 do
+                npool[nptop + i] = nbuf[i]
+            end
+            nptop += nbn
+            htab[h] = nnames
+            return nnames
+        end
+        if nln[s] == nbn then
+            i = 0
+            while i < nbn do
+                if npool[nst[s] + i] != nbuf[i] then
+                    break
+                end
+                i += 1
+            end
+            if i == nbn then
+                return s
+            end
+        end
+        h += 1
+        if h == hsize then
+            h = 0
+        end
+    end
+    return 0
+end
+
+func name_of(s: tryte[], n: word): word
+    var i: word
+    var c: word
+    nbn = n
+    nh = 0
+    for i = 0 to n - 1 do
+        c = s[i]
+        nbuf[i] = c
+        nh = (nh * 31 + c) % hsize
+    end
+    return intern()
+end
+
+func init_names()
+    name_of("const", 5)
+    name_of("var", 3)
+    name_of("func", 4)
+    name_of("end", 3)
+    name_of("return", 6)
+    name_of("if", 2)
+    name_of("then", 4)
+    name_of("elif", 4)
+    name_of("else", 4)
+    name_of("while", 5)
+    name_of("do", 2)
+    name_of("for", 3)
+    name_of("to", 2)
+    name_of("step", 4)
+    name_of("when", 4)
+    name_of("is", 2)
+    name_of("less", 4)
+    name_of("equal", 5)
+    name_of("greater", 7)
+    name_of("break", 5)
+    name_of("continue", 8)
+    name_of("and", 3)
+    name_of("or", 2)
+    name_of("not", 3)
+    name_of("xor", 3)
+    name_of("true", 4)
+    name_of("false", 5)
+    name_of("unknown", 7)
+    name_of("trit", 4)
+    name_of("tryte", 5)
+    name_of("word", 4)
+    name_of("triple", 6)
+    name_of("print", 5)
+    name_of("print_trits", 11)
+    name_of("print_char", 10)
+    name_of("print_str", 9)
+    name_of("read_char", 9)
+    name_of("read_int", 8)
+    name_of("eof", 3)
+    name_of("open", 4)
+    name_of("read", 4)
+    name_of("write", 5)
+    name_of("close", 5)
+    name_of("len", 3)
+    name_of("exit", 4)
+    name_of("main", 4)
+end
+
+func is_builtin(id: word): word
+    if (id >= n_print) and (id <= n_exit) then
+        return 1
+    end
+    return 0
+end
+
+func opdef(s: tryte[], n: word, level: word, extra: word)
+    optop += 1
+    var id: word = optop
+    var i: word
+    var c: word
+    opst[id] = optxn
+    opln[id] = n
+    for i = 0 to n - 1 do
+        c = s[i]
+        optx[optxn] = c
+        optxn += 1
+    end
+    oplev[id] = level
+    if extra == -1 then
+        opun[id] = 1
+    else
+        opasg[id] = extra
+    end
+    c = s[0]
+    if ophead[c] == 0 then
+        ophead[c] = id
+    else
+        i = ophead[c]
+        while opnext[i] != 0 do
+            i = opnext[i]
+        end
+        opnext[i] = id
+    end
+end
+
+func init_ops()
+    opdef("<=>", 3, 6, 0)
+    opdef("=~&", 3, 5, 0)
+    opdef("=~|", 3, 5, 0)
+    opdef("=**", 3, 5, 0)
+    opdef("=/%", 3, 5, 0)
+    opdef("=/+", 3, 5, 0)
+    opdef("~&=", 3, 0, o_nand)
+    opdef("~|=", 3, 0, o_nor)
+    opdef("**=", 3, 0, o_any)
+    opdef("/%=", 3, 0, o_cons)
+    opdef("/+=", 3, 0, o_sum)
+    opdef("=&", 2, 5, 0)
+    opdef("=|", 2, 5, 0)
+    opdef("=^", 2, 5, 0)
+    opdef("~&", 2, 5, 0)
+    opdef("~|", 2, 5, 0)
+    opdef("**", 2, 5, 0)
+    opdef("/%", 2, 5, 0)
+    opdef("/+", 2, 5, 0)
+    opdef("+/", 2, 0, -1)
+    opdef("-/", 2, 0, -1)
+    opdef("%|", 2, 0, -1)
+    opdef("%/", 2, 0, -1)
+    opdef("%-", 2, 0, -1)
+    opdef("/\\", 2, 0, -1)
+    opdef("\\/", 2, 0, -1)
+    opdef("<=", 2, 7, 0)
+    opdef(">=", 2, 7, 0)
+    opdef("==", 2, 7, 0)
+    opdef("!=", 2, 7, 0)
+    opdef("+=", 2, 0, o_plus)
+    opdef("-=", 2, 0, o_minus)
+    opdef("*=", 2, 0, o_times)
+    opdef("/=", 2, 0, o_div)
+    opdef("%=", 2, 0, o_mod)
+    opdef("&=", 2, 0, o_and)
+    opdef("|=", 2, 0, o_or)
+    opdef("^=", 2, 0, o_xor)
+    opdef("+", 1, 4, 0)
+    opdef("-", 1, 4, -1)
+    opdef("*", 1, 3, 0)
+    opdef("/", 1, 3, 0)
+    opdef("%", 1, 3, 0)
+    opdef("&", 1, 5, 0)
+    opdef("|", 1, 5, 0)
+    opdef("^", 1, 5, 0)
+    opdef("~", 1, 0, -1)
+    opdef("<", 1, 7, 0)
+    opdef(">", 1, 7, 0)
+    opdef("=", 1, 0, o_assign)
+    opdef(":", 1, 0, 0)
+    oplogic[2] = o_nand
+    oplogic[3] = o_nor
+    oplogic[4] = o_any
+    oplogic[5] = o_cons
+    oplogic[6] = o_sum
+    oplogic[12] = o_and
+    oplogic[13] = o_or
+    oplogic[14] = o_xor
+end
+
+func opout(op: word)
+    var i: word
+    for i = 0 to opln[op] - 1 do
+        ch(optx[opst[op] + i])
+    end
+end
+
+func init_chars()
+    var i: word
+    for i = '0' to '9' do
+        ccls[i] = 1
+    end
+    for i = 'a' to 'z' do
+        ccls[i] = 2
+    end
+    for i = 'A' to 'Z' do
+        ccls[i] = 3
+    end
+    ccls['_'] = 4
+    var digits: tryte[27] = "0123456789ABCDEFGHKMNPRTVXZ"
+    var c: word
+    for i = 0 to 26 do
+        c = digits[i]
+        hept[c] = i + 1
+        if c >= 'A' then
+            hept[c + 32] = i + 1
+        end
+    end
+end
+
+var lpos: word
+var lline: word = 1
+var lcol: word = 1
+var tk: word
+var tl: word
+var tc: word
+var tv: word
+var ta: word
+var sch: word[sccap]
+var schn: word
+var rcv_ok: word
+
+func adv(n: word)
+    var i: word
+    var c: word
+    for i = 1 to n do
+        if lpos < srcn then
+            c = src[lpos]
+            if c == 10 then
+                lline += 1
+                lcol = 1
+            elif (c < 128) or (c >= 192) then
+                lcol += 1
+            end
+            lpos += 1
+        end
+    end
+end
+
+func ldiag()
+    diag(tl, tc)
+    tk = k_bad
+end
+
+func read_char_value(): word
+    var c: word = src[lpos]
+    var extra: word = 0
+    var value: word = c
+    var i: word
+    rcv_ok = 1
+    if c != '\\' then
+        if c >= 240 then
+            extra = 3
+            value = c % 8
+        elif c >= 224 then
+            extra = 2
+            value = c % 16
+        elif c >= 192 then
+            extra = 1
+            value = c % 32
+        end
+        adv(1)
+        for i = 1 to extra do
+            value = value * 64 + src[lpos] % 64
+            adv(1)
+        end
+        return value
+    end
+    c = src[lpos + 1]
+    adv(2)
+    if c == 'n' then
+        return 10
+    elif c == 't' then
+        return 9
+    elif c == '\\' then
+        return 92
+    elif c == '\'' then
+        return 39
+    elif c == '"' then
+        return 34
+    end
+    rcv_ok = 0
+    return 0
+end
+
+func low_trit(v: word): word
+    var t: word = v % 3
+    if t == 2 then
+        return -1
+    elif t == -2 then
+        return 1
+    end
+    return t
+end
+
+func wrap9(v: word): word
+    var r: word = v % 19683
+    if r > 9841 then
+        r -= 19683
+    elif r < -9841 then
+        r += 19683
+    end
+    return r
+end
+
+func wrapw(v: word, w: word): word
+    if w == 9 then
+        return wrap9(v)
+    elif w == 1 then
+        return low_trit(v)
+    end
+    return v
+end
+
+func sgn(v: word): word
+    if v > 0 then
+        return 1
+    elif v < 0 then
+        return -1
+    end
+    return 0
+end
+
+func bnew(): word
+    btop += 1
+    if btop >= bigcap then
+        too_big()
+    end
+    var b: word = btop * bw
+    var i: word
+    for i = 0 to bw - 1 do
+        bt[b + i] = 0
+    end
+    return btop
+end
+
+func bfromw(v: word): word
+    var k: word = bnew()
+    var b: word = k * bw
+    var i: word
+    var d: word
+    for i = 0 to 26 do
+        d = low_trit(v)
+        bt[b + i] = d
+        v = (v - d) / 3
+    end
+    return k
+end
+
+func bfits(k: word, n: word): word
+    var b: word = k * bw
+    var i: word
+    for i = n to bw - 1 do
+        if bt[b + i] != 0 then
+            return 0
+        end
+    end
+    return 1
+end
+
+func btow(k: word, n: word): word
+    var b: word = k * bw
+    var r: word = 0
+    var i: word = n - 1
+    while i >= 0 do
+        r = r * 3 + bt[b + i]
+        i -= 1
+    end
+    return r
+end
+
+func bwrap(k: word, n: word)
+    var b: word = k * bw
+    var i: word
+    for i = n to bw - 1 do
+        bt[b + i] = 0
+    end
+end
+
+func bnorm(k: word, n: word)
+    var b: word = k * bw
+    var c: word = 0
+    var i: word
+    var v: word
+    var d: word
+    for i = 0 to bw - 1 do
+        v = c
+        if i < n then
+            v += macc[i]
+        end
+        d = low_trit(v)
+        bt[b + i] = d
+        c = (v - d) / 3
+    end
+end
+
+func bmuladd(k: word, m: word, a: word)
+    var b: word = k * bw
+    var i: word
+    for i = 0 to bw - 1 do
+        macc[i] = bt[b + i] * m
+    end
+    macc[0] += a
+    bnorm(k, bw)
+end
+
+func bsign(k: word): word
+    var b: word = k * bw
+    var i: word = bw - 1
+    while i >= 0 do
+        if bt[b + i] != 0 then
+            return bt[b + i]
+        end
+        i -= 1
+    end
+    return 0
+end
+
+func bcmp(x: word, y: word): word
+    var bx: word = x * bw
+    var by: word = y * bw
+    var i: word = bw - 1
+    while i >= 0 do
+        if bt[bx + i] != bt[by + i] then
+            if bt[bx + i] < bt[by + i] then
+                return -1
+            end
+            return 1
+        end
+        i -= 1
+    end
+    return 0
+end
+
+func badd(x: word, y: word, s: word): word
+    var k: word = bnew()
+    var bx: word = x * bw
+    var by: word = y * bw
+    var i: word
+    for i = 0 to bw - 1 do
+        macc[i] = bt[bx + i] + s * bt[by + i]
+    end
+    bnorm(k, bw)
+    return k
+end
+
+func bneg(x: word): word
+    var z: word = bnew()
+    return badd(z, x, -1)
+end
+
+func bmul(x: word, y: word): word
+    var k: word = bnew()
+    var bx: word = x * bw
+    var by: word = y * bw
+    var i: word
+    var j: word
+    var d: word
+    for i = 0 to 2 * bw - 1 do
+        macc[i] = 0
+    end
+    for j = 0 to bw - 1 do
+        d = bt[by + j]
+        if d != 0 then
+            for i = 0 to bw - 1 - j do
+                macc[i + j] += d * bt[bx + i]
+            end
+        end
+    end
+    bnorm(k, bw)
+    return k
+end
+
+func bcopy(dst: word, from: word)
+    var bd: word = dst * bw
+    var bf: word = from * bw
+    var i: word
+    for i = 0 to bw - 1 do
+        bt[bd + i] = bt[bf + i]
+    end
+end
+
+func bkeep(mark: word, k: word): word
+    if k != mark + 1 then
+        bcopy(mark + 1, k)
+    end
+    btop = mark + 1
+    return btop
+end
+
+func bshift_into(k: word, x: word, n: word)
+    var bx: word = x * bw
+    var b: word = k * bw
+    var i: word
+    for i = 0 to bw - 1 do
+        bt[b + i] = 0
+    end
+    for i = 0 to bw - 1 - n do
+        bt[b + i + n] = bt[bx + i]
+    end
+end
+
+var bq: word
+var br: word
+
+func bdivmod(x: word, y: word)
+    var mark: word = btop
+    var sx: word = bsign(x)
+    var sy: word = bsign(y)
+    var r: word = bnew()
+    var ny: word = bnew()
+    var s: word = bnew()
+    var t: word
+    var i: word
+    var d: word
+    bcopy(r, x)
+    bcopy(ny, y)
+    if sx < 0 then
+        t = bneg(x)
+        bcopy(r, t)
+        btop = s
+    end
+    if sy < 0 then
+        t = bneg(y)
+        bcopy(ny, t)
+        btop = s
+    end
+    for i = 0 to bw - 1 do
+        dd[i] = 0
+    end
+    i = 82
+    while i >= 0 do
+        bshift_into(s, ny, i)
+        while bcmp(r, s) >= 0 do
+            t = badd(r, s, -1)
+            bcopy(r, t)
+            btop = s
+            d = dd[i]
+            dd[i] = d + 1
+        end
+        i -= 1
+    end
+    for i = 0 to bw - 1 do
+        macc[i] = dd[i]
+    end
+    bnorm(ny, bw)
+    if sx * sy < 0 then
+        t = bneg(ny)
+        bcopy(ny, t)
+    end
+    if sx < 0 then
+        t = bneg(r)
+        bcopy(r, t)
+    end
+    bq = ny
+    br = r
+    btop = s - 1
+end
+
+func bdec(k: word)
+    var b: word = k * bw
+    var s: word = bsign(k)
+    var n: word = 1
+    var i: word = bw - 1
+    var j: word
+    var v: word
+    var c: word
+    if s == 0 then
+        ch('0')
+        return
+    end
+    if s < 0 then
+        ch('-')
+    end
+    dd[0] = 0
+    while i >= 0 do
+        c = bt[b + i] * s
+        for j = 0 to n - 1 do
+            v = dd[j] * 3 + c
+            if v < 0 then
+                dd[j] = v + 10
+                c = -1
+            else
+                dd[j] = v % 10
+                c = v / 10
+            end
+        end
+        if c > 0 then
+            dd[n] = c
+            n += 1
+        end
+        i -= 1
+    end
+    while (n > 1) and (dd[n - 1] == 0) do
+        n -= 1
+    end
+    while n > 0 do
+        n -= 1
+        ch(dd[n] + 48)
+    end
+end
+
+func digit_value(base: word, c: word): word
+    if (base == 10) or (base == 3) then
+        if (ccls[c] == 1) and (c - '0' < base) then
+            return c - '0'
+        end
+        return -1
+    elif base == -3 then
+        if c == 'N' then
+            return -1
+        elif c == '0' then
+            return 0
+        elif c == '1' then
+            return 1
+        end
+        return -2
+    end
+    return hept[c] - 1
+end
+
+func lex_number()
+    var base: word = 10
+    var c: word = src[lpos + 1]
+    if (src[lpos] == '0') and ((c == 't') or (c == 'b') or (c == 'h')) then
+        if c == 't' then
+            base = 3
+        elif c == 'b' then
+            base = -3
+        else
+            base = 27
+        end
+        adv(2)
+    end
+    var radix: word = base
+    if base == -3 then
+        radix = 3
+    end
+    var value: word = 0
+    var big: word = 0
+    var count: word = 0
+    var bad: word = 0
+    var large: word = 0
+    var d: word
+    while ccls[src[lpos]] > 0 do
+        c = src[lpos]
+        d = digit_value(base, c)
+        if ((base == -3) and (d == -2)) or ((base != -3) and (d < 0)) then
+            bad = 1
+        elif large == 0 then
+            if (big == 0) and ((value > lexthr) or (value < -lexthr)) then
+                big = bfromw(value)
+            end
+            if big == 0 then
+                value = value * radix + d
+            else
+                bmuladd(big, radix, d)
+                if bfits(big, 162) == 0 then
+                    large = 1
+                end
+            end
+        end
+        count += 1
+        adv(1)
+    end
+    if (bad == 1) or (count == 0) then
+        mbeg()
+        lit("invalid digit in number literal", 31)
+        ldiag()
+        return
+    end
+    if large == 1 then
+        mbeg()
+        lit("number literal is too large", 27)
+        ldiag()
+        return
+    end
+    tk = k_num
+    tv = value
+    ta = 0
+    if big != 0 then
+        if bfits(big, 27) == 1 then
+            tv = btow(big, 27)
+            btop -= 1
+        else
+            ta = big
+        end
+    end
+end
+
+func lex_ident()
+    var n: word = 0
+    var upper: word = 0
+    var c: word
+    nh = 0
+    while ccls[src[lpos]] > 0 do
+        c = src[lpos]
+        if ccls[c] == 3 then
+            upper = 1
+        end
+        if n < 49 then
+            nbuf[n] = c
+            n += 1
+            nh = (nh * 31 + c) % hsize
+        end
+        adv(1)
+    end
+    if upper == 1 then
+        mbeg()
+        lit("names are lowercase", 19)
+        ldiag()
+        return
+    end
+    if n > 48 then
+        mbeg()
+        lit("a name may have at most 48 characters", 37)
+        ldiag()
+        return
+    end
+    nbn = n
+    tv = intern()
+    tk = k_name
+    if tv <= w_triple then
+        tk = k_kw
+    end
+end
+
+func lex()
+    var c: word
+    while true do
+        c = src[lpos]
+        if (c == ' ') or (c == 9) or (c == 13) then
+            adv(1)
+        elif c == '#' then
+            while (src[lpos] != 0) and (src[lpos] != 10) do
+                adv(1)
+            end
+        else
+            break
+        end
+    end
+    tl = lline
+    tc = lcol
+    tv = 0
+    ta = 0
+    c = src[lpos]
+    if lpos >= srcn then
+        tk = k_eof
+        return
+    end
+    if c == 10 then
+        adv(1)
+        tk = k_nl
+        return
+    end
+    if ccls[c] == 1 then
+        lex_number()
+        return
+    end
+    if ccls[c] > 1 then
+        lex_ident()
+        return
+    end
+    var v: word
+    if c == '\'' then
+        adv(1)
+        v = read_char_value()
+        if (rcv_ok == 0) or (src[lpos] != '\'') then
+            mbeg()
+            lit("invalid character literal", 25)
+            ldiag()
+            while (src[lpos] != 0) and (src[lpos] != 10) and (src[lpos] != '\'') do
+                adv(1)
+            end
+            if src[lpos] == '\'' then
+                adv(1)
+            end
+            return
+        end
+        adv(1)
+        tk = k_num
+        tv = v
+        return
+    end
+    if c == '"' then
+        adv(1)
+        var bad: word = 0
+        var l: word
+        var cc: word
+        tv = schn
+        while (src[lpos] != 0) and (src[lpos] != '"') and (src[lpos] != 10) do
+            l = lline
+            cc = lcol
+            v = read_char_value()
+            if rcv_ok == 0 then
+                mbeg()
+                lit("invalid escape in string", 24)
+                diag(l, cc)
+                bad = 1
+            end
+            if schn >= sccap then
+                too_big()
+            end
+            sch[schn] = v
+            schn += 1
+            ta += 1
+        end
+        if src[lpos] != '"' then
+            mbeg()
+            lit("unterminated string", 19)
+            ldiag()
+            return
+        end
+        adv(1)
+        tk = k_str
+        if bad == 1 then
+            tk = k_bad
+        end
+        return
+    end
+    if (c == '[') or (c == ']') or (c == '(') or (c == ')') or (c == '{') or (c == '}') or (c == ',') or (c == 0) then
+        tk = k_punct
+        tv = c
+        adv(1)
+        return
+    end
+    var id: word = 0
+    var i: word
+    if c < 128 then
+        id = ophead[c]
+    end
+    while id != 0 do
+        i = 1
+        while i < opln[id] do
+            if src[lpos + i] != optx[opst[id] + i] then
+                break
+            end
+            i += 1
+        end
+        if i == opln[id] then
+            tk = k_op
+            tv = id
+            adv(opln[id])
+            return
+        end
+        id = opnext[id]
+    end
+    if c >= 128 then
+        read_char_value()
+        mbeg()
+        lit("unexpected character", 20)
+        ldiag()
+        return
+    end
+    mbeg()
+    lit("unexpected character '", 22)
+    ch(c)
+    ch('\'')
+    ldiag()
+    adv(1)
+end
+
+var xkind: tryte[xcap]
+var xop: tryte[xcap]
+var xdep: tryte[xcap]
+var xline: word[xcap]
+var xcol: word[xcap]
+var xval: word[xcap]
+var xaux: word[xcap]
+var xa: word[xcap]
+var xb: word[xcap]
+var xn: word
+
+var tst: word[tscap]
+var tsn: word
+var lp: word[lpcap]
+var lpn: word
+
+var skind: tryte[scap]
+var sline: word[scap]
+var scol: word[scap]
+var sa: word[scap]
+var sb: word[scap]
+var sc: word[scap]
+var sd: word[scap]
+var se: word[scap]
+var sn: word
+
+var bkst: word[bkcap]
+var bkct: word[bkcap]
+var bkn: word
+
+var vname: word[vdcap]
+var vline: word[vdcap]
+var vcol: word[vdcap]
+var vbase: tryte[vdcap]
+var vshape: tryte[vdcap]
+var vcexpr: word[vdcap]
+var vinit: word[vdcap]
+var vlist: word[vdcap]
+var vlcount: word[vdcap]
+var vhas: tryte[vdcap]
+var vn: word
+
+var dkind: tryte[dcap]
+var dline: word[dcap]
+var dcol: word[dcap]
+var dname: word[dcap]
+var dvalue: word[dcap]
+var dvar: word[dcap]
+var dparams: word[dcap]
+var dpcount: word[dcap]
+var dresult: word[dcap]
+var dbody: word[dcap]
+var ndecl: word
+var prog: word[dcap]
+var progn: word
+
+var pname: word[pcap]
+var pline: word[pcap]
+var pcol: word[pcap]
+var pbase: tryte[pcap]
+var pshape: tryte[pcap]
+var npar: word
+
+var rk: word[4]
+var rl: word[4]
+var rc: word[4]
+var rv: word[4]
+var ra: word[4]
+var pp: word
+var plexed: word
+var ck: word
+var cl: word
+var cc: word
+var cv: word
+var ca: word
+var pfail: word
+var pdepth: word
+var bdepth: word
+var ty_base: word
+var ty_shape: word
+var ty_cexpr: word
+var pn_name: word
+var pn_line: word
+var pn_col: word
+
+func fetch(i: word)
+    var j: word
+    while plexed <= i do
+        lex()
+        j = plexed % 4
+        rk[j] = tk
+        rl[j] = tl
+        rc[j] = tc
+        rv[j] = tv
+        ra[j] = ta
+        plexed += 1
+    end
+end
+
+func load_cur()
+    fetch(pp)
+    var j: word = pp % 4
+    ck = rk[j]
+    cl = rl[j]
+    cc = rc[j]
+    cv = rv[j]
+    ca = ra[j]
+    herel = cl
+    herec = cc
+end
+
+func next()
+    if ck != k_eof then
+        pp += 1
+        load_cur()
+    end
+end
+
+func ahead_kind(): word
+    fetch(pp + 1)
+    return rk[(pp + 1) % 4]
+end
+
+func ahead_value(): word
+    fetch(pp + 1)
+    return rv[(pp + 1) % 4]
+end
+
+func is_kw(w: word): word
+    if (ck == k_kw) and (cv == w) then
+        return 1
+    end
+    return 0
+end
+
+func is_op(o: word): word
+    if (ck == k_op) and (cv == o) then
+        return 1
+    end
+    return 0
+end
+
+func is_punct(c: word): word
+    if (ck == k_punct) and (cv == c) then
+        return 1
+    end
+    return 0
+end
+
+func cur_level(): word
+    if ck == k_op then
+        return oplev[cv]
+    end
+    return 0
+end
+
+func at_line_end(): word
+    if (ck == k_nl) or (ck == k_eof) then
+        return 1
+    end
+    return 0
+end
+
+func perr(s: tryte[], n: word)
+    if (pfail == 0) and (ck != k_bad) then
+        mbeg()
+        lit(s, n)
+        diag(cl, cc)
+    end
+    pfail = 1
+end
+
+func expect_kw(w: word, s: tryte[], n: word): word
+    if is_kw(w) == 0 then
+        perr(s, n)
+        return 0
+    end
+    next()
+    return 1
+end
+
+func expect_punct(c: word, s: tryte[], n: word): word
+    if is_punct(c) == 0 then
+        perr(s, n)
+        return 0
+    end
+    next()
+    return 1
+end
+
+func expect_op(o: word, s: tryte[], n: word): word
+    if is_op(o) == 0 then
+        perr(s, n)
+        return 0
+    end
+    next()
+    return 1
+end
+
+func skip_line()
+    while at_line_end() == 0 do
+        next()
+    end
+end
+
+func push(v: word)
+    if tsn >= tscap then
+        too_big()
+    end
+    tst[tsn] = v
+    tsn += 1
+end
+
+func take(base: word): word
+    var start: word = lpn
+    var i: word
+    if lpn + tsn - base >= lpcap then
+        too_big()
+    end
+    for i = base to tsn - 1 do
+        lp[lpn] = tst[i]
+        lpn += 1
+    end
+    tsn = base
+    return start
+end
+
+func new_expr(kind: word): word
+    xn += 1
+    if xn >= xcap then
+        too_big()
+    end
+    xkind[xn] = kind
+    xline[xn] = cl
+    xcol[xn] = cc
+    xdep[xn] = 1
+    return xn
+end
+
+func set_depth(e: word, d: word)
+    if d > max_expr_depth then
+        herel = xline[e]
+        herec = xcol[e]
+        too_deep()
+    end
+    xdep[e] = d
+end
+
+func deeper(e: word, a: word, b: word)
+    var d: word = xdep[a]
+    if (b != 0) and (xdep[b] > d) then
+        d = xdep[b]
+    end
+    set_depth(e, d + 1)
+end
+
+func enter()
+    pdepth += 1
+    if pdepth > max_parse_depth then
+        too_deep()
+    end
+end
+
+func parse_args(call: word): word
+    next()
+    var base: word = tsn
+    var a: word
+    var d: word = 0
+    if is_punct(')') == 1 then
+        next()
+        xa[call] = lpn
+        return call
+    end
+    while true do
+        a = parse_expr()
+        if a == 0 then
+            tsn = base
+            return 0
+        end
+        push(a)
+        if xdep[a] > d then
+            d = xdep[a]
+        end
+        if is_punct(',') == 1 then
+            next()
+        else
+            xb[call] = tsn - base
+            xa[call] = take(base)
+            set_depth(call, d + 1)
+            if expect_punct(')', "expected ',' or ')'", 19) == 0 then
+                return 0
+            end
+            return call
+        end
+    end
+    return 0
+end
+
+func parse_primary(): word
+    var e: word
+    if ck == k_num then
+        e = new_expr(x_num)
+        xval[e] = cv
+        xaux[e] = ca
+        next()
+        return e
+    end
+    if ck == k_str then
+        e = new_expr(x_str)
+        xval[e] = cv
+        xaux[e] = ca
+        next()
+        return e
+    end
+    if (ck == k_kw) and ((cv == w_true) or (cv == w_false) or (cv == w_unknown)) then
+        e = new_expr(x_num)
+        if cv == w_true then
+            xval[e] = 1
+        elif cv == w_false then
+            xval[e] = -1
+        end
+        next()
+        return e
+    end
+    if ck == k_name then
+        var k: word = ahead_kind()
+        var v: word = ahead_value()
+        if (k == k_punct) and (v == '(') then
+            e = new_expr(x_call)
+            xval[e] = cv
+            next()
+            return parse_args(e)
+        end
+        if (k == k_punct) and (v == '[') then
+            e = new_expr(x_index)
+            xval[e] = cv
+            next()
+            next()
+            v = parse_expr()
+            if v == 0 then
+                return 0
+            end
+            xa[e] = v
+            deeper(e, v, 0)
+            if expect_punct(']', "expected ']'", 12) == 0 then
+                return 0
+            end
+            return e
+        end
+        e = new_expr(x_name)
+        xval[e] = cv
+        next()
+        return e
+    end
+    if is_punct('(') == 1 then
+        next()
+        e = parse_expr()
+        if e == 0 then
+            return 0
+        end
+        if expect_punct(')', "expected ')'", 12) == 0 then
+            return 0
+        end
+        return e
+    end
+    perr("expected an expression", 22)
+    return 0
+end
+
+func parse_unary(): word
+    if ck == k_op then
+        if opun[cv] == 1 then
+            var e: word = new_expr(x_unary)
+            xop[e] = cv
+            next()
+            enter()
+            var a: word = parse_unary()
+            pdepth -= 1
+            if a == 0 then
+                return 0
+            end
+            xa[e] = a
+            deeper(e, a, 0)
+            return e
+        end
+    end
+    return parse_primary()
+end
+
+func binary_at(a: word): word
+    var n: word = new_expr(x_binary)
+    xop[n] = cv
+    xa[n] = a
+    next()
+    return n
+end
+
+func binary_with(a: word, op: word): word
+    var n: word = binary_at(a)
+    xop[n] = op
+    return n
+end
+
+func finish_binary(n: word, b: word): word
+    xb[n] = b
+    deeper(n, xa[n], b)
+    return n
+end
+
+func parse_bin(max: word): word
+    var e: word = parse_unary()
+    var n: word
+    var lev: word
+    var last: word = 0
+    while e != 0 do
+        lev = cur_level()
+        if (lev == 0) or (lev > max) then
+            return e
+        end
+        if (lev == 6) and (last >= 6) then
+            return e
+        end
+        if (lev == 7) and (last == 7) then
+            perr("comparisons do not chain", 24)
+            return 0
+        end
+        n = binary_at(e)
+        e = parse_bin(lev - 1)
+        if e == 0 then
+            return 0
+        end
+        e = finish_binary(n, e)
+        last = lev
+    end
+    return e
+end
+
+func parse_not(): word
+    if is_kw(w_not) == 1 then
+        var e: word = new_expr(x_unary)
+        xop[e] = o_not
+        next()
+        enter()
+        var a: word = parse_not()
+        pdepth -= 1
+        if a == 0 then
+            return 0
+        end
+        xa[e] = a
+        deeper(e, a, 0)
+        return e
+    end
+    return parse_bin(7)
+end
+
+func parse_logic(max: word): word
+    var e: word = parse_not()
+    var n: word
+    var lev: word
+    while e != 0 do
+        if is_kw(w_and) == 1 then
+            lev = 9
+        elif (is_kw(w_or) == 1) or (is_kw(w_xor) == 1) then
+            lev = 10
+        else
+            return e
+        end
+        if lev > max then
+            return e
+        end
+        n = o_kand
+        if cv == w_or then
+            n = o_kor
+        elif cv == w_xor then
+            n = o_kxor
+        end
+        n = binary_with(e, n)
+        if lev == 9 then
+            e = parse_not()
+        else
+            e = parse_logic(9)
+        end
+        if e == 0 then
+            return 0
+        end
+        e = finish_binary(n, e)
+    end
+    return e
+end
+
+func parse_expr(): word
+    enter()
+    var e: word = parse_logic(10)
+    pdepth -= 1
+    return e
+end
+
+func parse_base(): word
+    var b: word = 0
+    if is_kw(w_trit) == 1 then
+        b = 1
+    elif is_kw(w_tryte) == 1 then
+        b = 9
+    elif is_kw(w_word) == 1 then
+        b = 27
+    elif is_kw(w_triple) == 1 then
+        b = 81
+    end
+    if b != 0 then
+        next()
+        return b
+    end
+    perr("expected a type", 15)
+    return 0
+end
+
+func parse_type(allow_ref: word): word
+    ty_shape = sh_scalar
+    ty_cexpr = 0
+    ty_base = parse_base()
+    if ty_base == 0 then
+        return 0
+    end
+    if is_punct('[') == 0 then
+        return 1
+    end
+    next()
+    if is_punct(']') == 1 then
+        if allow_ref == 0 then
+            perr("an array needs a length", 23)
+            return 0
+        end
+        next()
+        ty_shape = sh_ref
+        return 1
+    end
+    ty_shape = sh_array
+    var e: word = parse_expr()
+    ty_cexpr = e
+    if e == 0 then
+        return 0
+    end
+    return expect_punct(']', "expected ']'", 12)
+end
+
+func parse_name(): word
+    if ck != k_name then
+        perr("expected a name", 15)
+        return 0
+    end
+    pn_name = cv
+    pn_line = cl
+    pn_col = cc
+    next()
+    return 1
+end
+
+func parse_var(v: word): word
+    next()
+    if parse_name() == 0 then
+        return 0
+    end
+    vname[v] = pn_name
+    vline[v] = pn_line
+    vcol[v] = pn_col
+    if expect_op(o_colon, "expected ':' and a type", 23) == 0 then
+        return 0
+    end
+    var ok: word = parse_type(0)
+    vbase[v] = ty_base
+    vshape[v] = ty_shape
+    vcexpr[v] = ty_cexpr
+    if ok == 0 then
+        return 0
+    end
+    if is_op(o_assign) == 0 then
+        return 1
+    end
+    next()
+    var e: word
+    if is_punct('{') == 1 then
+        next()
+        vhas[v] = 1
+        var base: word = tsn
+        while true do
+            e = parse_expr()
+            if e == 0 then
+                vlcount[v] = tsn - base
+                vlist[v] = take(base)
+                return 0
+            end
+            push(e)
+            if is_punct(',') == 1 then
+                next()
+            else
+                vlcount[v] = tsn - base
+                vlist[v] = take(base)
+                return expect_punct('}', "expected ',' or '}'", 19)
+            end
+        end
+    end
+    e = parse_expr()
+    vinit[v] = e
+    if e == 0 then
+        return 0
+    end
+    return 1
+end
+
+func new_vardecl(): word
+    vn += 1
+    if vn >= vdcap then
+        too_big()
+    end
+    return vn
+end
+
+func is_terminator(): word
+    if ck == k_eof then
+        return 1
+    end
+    if ck != k_kw then
+        return 0
+    end
+    if (cv == w_end) or (cv == w_elif) or (cv == w_else) then
+        return 1
+    end
+    if (cv == w_less) or (cv == w_equal) or (cv == w_greater) or (cv == w_true) or (cv == w_false) or (cv == w_unknown) then
+        if (ahead_kind() == k_op) and (ahead_value() == o_colon) then
+            return 1
+        end
+    end
+    return 0
+end
+
+func parse_block(): word
+    bdepth += 1
+    if bdepth > max_block_depth then
+        too_deep()
+    end
+    var base: word = tsn
+    var s: word
+    while true do
+        while ck == k_nl do
+            next()
+        end
+        if is_terminator() == 1 then
+            break
+        end
+        pfail = 0
+        s = parse_stmt()
+        if s != 0 then
+            if (at_line_end() == 0) and (is_terminator() == 0) then
+                perr("expected the end of the line", 28)
+            end
+        end
+        if (pfail == 1) or (s == 0) then
+            skip_line()
+        else
+            push(s)
+        end
+    end
+    bkn += 1
+    if bkn >= bkcap then
+        too_big()
+    end
+    bkct[bkn] = tsn - base
+    bkst[bkn] = take(base)
+    bdepth -= 1
+    return bkn
+end
+
+func close_block(): word
+    pfail = 0
+    return expect_kw(w_end, "expected 'end'", 14)
+end
+
+func new_stmt(kind: word): word
+    sn += 1
+    if sn >= scap then
+        too_big()
+    end
+    skind[sn] = kind
+    sline[sn] = cl
+    scol[sn] = cc
+    return sn
+end
+
+func parse_if(): word
+    var s: word = new_stmt(s_if)
+    var bad: word = 0
+    var base: word = tsn
+    var c: word
+    while true do
+        push(cl)
+        next()
+        c = parse_expr()
+        if c == 0 then
+            bad = 1
+            skip_line()
+        elif expect_kw(w_then, "expected 'then'", 15) == 0 then
+            bad = 1
+            skip_line()
+        end
+        push(c)
+        c = parse_block()
+        push(c)
+        if is_kw(w_elif) == 1 then
+            pfail = 0
+        else
+            break
+        end
+    end
+    sb[s] = (tsn - base) / 3
+    sa[s] = take(base)
+    if is_kw(w_else) == 1 then
+        se[s] = 1
+        sd[s] = cl
+        next()
+        sc[s] = parse_block()
+    end
+    if (close_block() == 1) and (bad == 0) then
+        return s
+    end
+    return 0
+end
+
+func arm_index(w: word): word
+    if (w == w_less) or (w == w_false) then
+        return 0
+    elif (w == w_equal) or (w == w_unknown) then
+        return 1
+    elif (w == w_greater) or (w == w_true) then
+        return 2
+    end
+    return -1
+end
+
+func parse_when(): word
+    var s: word = new_stmt(s_when)
+    next()
+    var v: word = parse_expr()
+    var bad: word = 0
+    var arm: word
+    var a: word
+    sc[s] = v
+    if v == 0 then
+        bad = 1
+        skip_line()
+    elif expect_kw(w_is, "expected 'is'", 13) == 0 then
+        bad = 1
+        skip_line()
+    end
+    if lpn + 9 >= lpcap then
+        too_big()
+    end
+    a = lpn
+    sa[s] = a
+    for arm = 0 to 8 do
+        lp[lpn] = 0
+        lpn += 1
+    end
+    while true do
+        while ck == k_nl do
+            next()
+        end
+        if is_kw(w_end) == 1 then
+            break
+        end
+        arm = -1
+        if ck == k_kw then
+            arm = arm_index(cv)
+        end
+        pfail = 0
+        if arm < 0 then
+            perr("expected an arm (less, equal or greater) or 'end'", 49)
+            skip_line()
+            bad = 1
+            if ck == k_eof then
+                break
+            end
+        else
+            if lp[a + 6 + arm] == 1 then
+                perr("this arm is already given", 25)
+                bad = 1
+            end
+            lp[a + 6 + arm] = 1
+            lp[a + 3 + arm] = cl
+            next()
+            if expect_op(o_colon, "expected ':'", 12) == 0 then
+                bad = 1
+                skip_line()
+            end
+            v = parse_block()
+            lp[a + arm] = v
+            if ck == k_eof then
+                break
+            end
+        end
+    end
+    if (close_block() == 1) and (bad == 0) then
+        return s
+    end
+    return 0
+end
+
+func parse_loop_body(s: word, ok: word): word
+    if ok == 1 then
+        if expect_kw(w_do, "expected 'do'", 13) == 0 then
+            ok = 0
+        end
+    end
+    if ok == 0 then
+        skip_line()
+    end
+    sa[s] = parse_block()
+    if (close_block() == 1) and (ok == 1) then
+        return s
+    end
+    return 0
+end
+
+func parse_for(): word
+    var s: word = new_stmt(s_for)
+    var ok: word = 1
+    var e: word
+    next()
+    if ck != k_name then
+        perr("expected the loop variable", 26)
+        ok = 0
+    else
+        e = new_expr(x_name)
+        xval[e] = cv
+        sb[s] = e
+        next()
+    end
+    if ok == 1 then
+        ok = 0
+        if expect_op(o_assign, "expected '='", 12) == 1 then
+            e = parse_expr()
+            sc[s] = e
+            if e != 0 then
+                if expect_kw(w_to, "expected 'to'", 13) == 1 then
+                    e = parse_expr()
+                    sd[s] = e
+                    if e != 0 then
+                        ok = 1
+                    end
+                end
+            end
+        end
+    end
+    if (ok == 1) and (is_kw(w_step) == 1) then
+        next()
+        e = parse_expr()
+        se[s] = e
+        if e == 0 then
+            ok = 0
+        end
+    end
+    return parse_loop_body(s, ok)
+end
+
+func parse_stmt(): word
+    var s: word
+    var e: word
+    if is_kw(w_var) == 1 then
+        s = new_stmt(s_var)
+        e = new_vardecl()
+        sa[s] = e
+        if parse_var(e) == 1 then
+            return s
+        end
+        return 0
+    end
+    if is_kw(w_if) == 1 then
+        return parse_if()
+    end
+    if is_kw(w_when) == 1 then
+        return parse_when()
+    end
+    if is_kw(w_while) == 1 then
+        s = new_stmt(s_while)
+        next()
+        e = parse_expr()
+        sc[s] = e
+        if e != 0 then
+            return parse_loop_body(s, 1)
+        end
+        return parse_loop_body(s, 0)
+    end
+    if is_kw(w_for) == 1 then
+        return parse_for()
+    end
+    if is_kw(w_return) == 1 then
+        s = new_stmt(s_return)
+        next()
+        if (at_line_end() == 0) and (is_terminator() == 0) then
+            e = parse_expr()
+            if e == 0 then
+                return 0
+            end
+            sc[s] = e
+        end
+        return s
+    end
+    if (is_kw(w_break) == 1) or (is_kw(w_continue) == 1) then
+        s = new_stmt(s_break)
+        if cv == w_continue then
+            skind[s] = s_continue
+        end
+        next()
+        return s
+    end
+    if ck == k_name then
+        s = new_stmt(s_assign)
+        if (ahead_kind() == k_punct) and (ahead_value() == '(') then
+            skind[s] = s_call
+            e = parse_primary()
+            sc[s] = e
+            if e == 0 then
+                return 0
+            end
+            return s
+        end
+        e = parse_primary()
+        sa[s] = e
+        if e == 0 then
+            return 0
+        end
+        if (ck != k_op) or (opasg[cv] == 0) then
+            perr("expected an assignment or a call", 32)
+            return 0
+        end
+        sb[s] = cv
+        next()
+        e = parse_expr()
+        sc[s] = e
+        if e == 0 then
+            return 0
+        end
+        return s
+    end
+    perr("expected a statement", 20)
+    return 0
+end
+
+func new_decl(kind: word): word
+    ndecl += 1
+    if ndecl >= dcap then
+        too_big()
+    end
+    dkind[ndecl] = kind
+    return ndecl
+end
+
+func parse_func_header(d: word): word
+    if parse_name() == 0 then
+        return 0
+    end
+    dname[d] = pn_name
+    dline[d] = pn_line
+    dcol[d] = pn_col
+    if expect_punct('(', "expected '('", 12) == 0 then
+        return 0
+    end
+    var p: word
+    if is_punct(')') == 0 then
+        while true do
+            if parse_name() == 0 then
+                return 0
+            end
+            if expect_op(o_colon, "expected ':' and a type", 23) == 0 then
+                return 0
+            end
+            p = parse_type(1)
+            if p == 0 then
+                return 0
+            end
+            if dpcount[d] == 4 then
+                mbeg()
+                lit("a function takes at most 4 parameters", 37)
+                diag(pn_line, pn_col)
+                pfail = 1
+                return 0
+            end
+            p = dparams[d] + dpcount[d]
+            pname[p] = pn_name
+            pline[p] = pn_line
+            pcol[p] = pn_col
+            pbase[p] = ty_base
+            pshape[p] = ty_shape
+            dpcount[d] += 1
+            if is_punct(',') == 1 then
+                next()
+            else
+                break
+            end
+        end
+    end
+    if expect_punct(')', "expected ',' or ')'", 19) == 0 then
+        return 0
+    end
+    if is_op(o_colon) == 1 then
+        next()
+        p = parse_base()
+        dresult[d] = p
+        if p == 0 then
+            return 0
+        end
+    end
+    if at_line_end() == 0 then
+        perr("expected the end of the line", 28)
+        return 0
+    end
+    return 1
+end
+
+func parse_func(): word
+    var d: word = new_decl(d_func)
+    if npar + 4 >= pcap then
+        too_big()
+    end
+    dparams[d] = npar
+    npar += 4
+    next()
+    var ok: word = parse_func_header(d)
+    if ok == 0 then
+        skip_line()
+    end
+    dbody[d] = parse_block()
+    pfail = 0
+    if is_kw(w_end) == 0 then
+        perr("expected 'end'", 14)
+        if ok == 1 then
+            return d
+        end
+        return 0
+    end
+    next()
+    if ok == 0 then
+        pfail = 1
+        return 0
+    end
+    return d
+end
+
+func parse_program()
+    var d: word
+    var v: word
+    load_cur()
+    while true do
+        while ck == k_nl do
+            next()
+        end
+        if ck == k_eof then
+            break
+        end
+        pfail = 0
+        d = 0
+        if is_kw(w_const) == 1 then
+            d = new_decl(d_const)
+            next()
+            if parse_name() == 1 then
+                dname[d] = pn_name
+                dline[d] = pn_line
+                dcol[d] = pn_col
+                if expect_op(o_assign, "expected '='", 12) == 1 then
+                    dvalue[d] = parse_expr()
+                end
+            end
+            if dvalue[d] == 0 then
+                d = 0
+            end
+        elif is_kw(w_var) == 1 then
+            d = new_decl(d_var)
+            v = new_vardecl()
+            dvar[d] = v
+            if parse_var(v) == 1 then
+                dname[d] = vname[v]
+                dline[d] = vline[v]
+                dcol[d] = vcol[v]
+            else
+                d = 0
+            end
+        elif is_kw(w_func) == 1 then
+            d = parse_func()
+        else
+            perr("expected const, var or func", 27)
+        end
+        if (d != 0) and (at_line_end() == 0) then
+            perr("expected the end of the line", 28)
+        end
+        if pfail == 1 then
+            skip_line()
+        end
+        if d != 0 then
+            prog[progn] = d
+            progn += 1
+        end
+    end
+end
+
+var ykind: tryte[ycap]
+var ybase: tryte[ycap]
+var yshape: tryte[ycap]
+var ycount: word[ycap]
+var yval: word[ycap]
+var yname: word[ycap]
+var ynum: word[ycap]
+var yfunc: word[ycap]
+var gmap: word[namecap]
+var gtop: word
+var lcount: word
+var nseen: tryte[namecap]
+var dacc: tryte[dcap]
+
+var sst: word[strcap]
+var sln: word[strcap]
+var slev: tryte[strcap]
+var ns: word
+var sbs: word
+
+var labels: word
+var local_names: word
+var strings: word
+var fn: word
+var frame_used: word
+var temp_used: word
+var temp_max: word
+var ret_label: word
+var brk: word[max_block_depth + 2]
+var cnt: word[max_block_depth + 2]
+var loop_depth: word
+var use_print_str: word
+var use_read: word
+var use_zero: word
+var use_copy: word
+var use_print_triple: word
+var commented_line: word
+var fv: word
+var alen: word
+var lp_x: word
+var lp_y: word
+var iv_text: word
+var ct_base: word
+var ct_shape: word
+var ct_count: word
+var as_arr: tryte[ascap]
+var as_base: tryte[ascap]
+var as_txt: word[ascap]
+var astop: word
+
+func sbeg()
+    tgt = 2
+    sbs = pn
+end
+
+func send(lev: word): word
+    ns += 1
+    if ns >= strcap then
+        too_big()
+    end
+    sst[ns] = sbs
+    sln[ns] = pn - sbs
+    slev[ns] = lev
+    tgt = 0
+    return ns
+end
+
+func sp(id: word)
+    var i: word
+    var s: word = sst[id]
+    for i = 0 to sln[id] - 1 do
+        ch(pool[s + i])
+    end
+end
+
+func ei()
+    tgt = 0
+    lit("    ", 4)
+end
+
+func enl()
+    ch(10)
+end
+
+func el(s: tryte[], n: word)
+    ei()
+    lit(s, n)
+    enl()
+end
+
+func put_label(l: word)
+    tgt = 0
+    ch('T')
+    num(l)
+    ch(10)
+end
+
+func new_label(): word
+    labels += 1
+    return labels
+end
+
+func xerr(e: word)
+    diag(xline[e], xcol[e])
+end
+
+func lookup(name: word): word
+    var i: word = lcount - 1
+    while i >= 0 do
+        if yname[lbase + i] == name then
+            return lbase + i
+        end
+        i -= 1
+    end
+    return gmap[name]
+end
+
+func add_global(name: word): word
+    gtop += 1
+    if gtop >= lbase then
+        too_big()
+    end
+    yname[gtop] = name
+    gmap[name] = gtop
+    return gtop
+end
+
+func local_slot(): word
+    if lcount + lbase >= ycap then
+        too_big()
+    end
+    var s: word = lbase + lcount
+    ykind[s] = y_local
+    ycount[s] = 0
+    return s
+end
+
+func eval_width(b: word): word
+    if b == 1 then
+        return 9
+    end
+    return b
+end
+
+func trytes_of(b: word): word
+    if b == 81 then
+        return 9
+    elif b == 27 then
+        return 3
+    end
+    return 1
+end
+
+func wrap_to_base(v: word, b: word): word
+    if b == 1 then
+        return low_trit(v)
+    end
+    return wrapw(v, b)
+end
+
+func data_size(b: word)
+    tgt = 1
+    if b == 81 then
+        lit("triple", 6)
+    elif b == 27 then
+        lit("word", 4)
+    else
+        lit("tryte", 5)
+    end
+end
+
+func sym_terry(s: word)
+    if ykind[s] == y_global then
+        lit("v_", 2)
+    else
+        ch('l')
+        num(ynum[s])
+        ch('_')
+    end
+    nm(yname[s])
+end
+
+func is_cmp(op: word): word
+    if ((op >= o_le) and (op <= o_ne)) or (op == o_lt) or (op == o_gt) then
+        return 1
+    end
+    return 0
+end
+
+func logic_op(op: word): word
+    if op == o_kand then
+        return o_and
+    elif op == o_kor then
+        return o_or
+    elif op == o_kxor then
+        return o_xor
+    end
+    return op
+end
+
+func argn(e: word, i: word): word
+    return lp[xa[e] + i]
+end
+
+func type_of(e: word): word
+    var k: word = xkind[e]
+    var s: word
+    if k == x_num then
+        return 27
+    elif k == x_raw then
+        return xaux[e]
+    elif k == x_str then
+        return 0
+    elif k == x_name then
+        s = lookup(xval[e])
+        if s == 0 then
+            return 27
+        end
+        if ykind[s] == y_const then
+            return 27
+        end
+        if (ykind[s] == y_func) or (yshape[s] != sh_scalar) then
+            return 0
+        end
+        return ybase[s]
+    elif k == x_index then
+        s = lookup(xval[e])
+        if (s == 0) or (ykind[s] == y_const) or (ykind[s] == y_func) then
+            return 27
+        end
+        return ybase[s]
+    elif k == x_call then
+        s = xval[e]
+        if s == n_eof then
+            return 1
+        end
+        if (s == n_read_char) or (s == n_read_int) or ((s >= n_open) and (s <= n_len)) then
+            return 27
+        end
+        if is_builtin(s) == 1 then
+            return 0
+        end
+        s = gmap[s]
+        if (s != 0) and (ykind[s] == y_func) then
+            return dresult[yfunc[s]]
+        end
+        return 27
+    elif k == x_unary then
+        return type_of(xa[e])
+    elif k == x_binary then
+        if (is_cmp(xop[e]) == 1) or (xop[e] == o_cmp) then
+            return 1
+        end
+        s = type_of(xa[e])
+        k = type_of(xb[e])
+        if k > s then
+            return k
+        end
+        return s
+    end
+    return 27
+end
+
+func has_call(e: word): word
+    var k: word = xkind[e]
+    if k == x_call then
+        if (xval[e] == n_len) or (xval[e] == n_eof) then
+            return 0
+        end
+        return 1
+    elif (k == x_index) or (k == x_unary) then
+        return has_call(xa[e])
+    elif k == x_binary then
+        if has_call(xa[e]) == 1 then
+            return 1
+        end
+        return has_call(xb[e])
+    end
+    return 0
+end
+
+func array_length(e: word): word
+    if xkind[e] != x_name then
+        return 0
+    end
+    var s: word = lookup(xval[e])
+    if s == 0 then
+        return 0
+    end
+    if ((ykind[s] != y_global) and (ykind[s] != y_local)) or (yshape[s] != sh_array) then
+        return 0
+    end
+    alen = ycount[s]
+    return 1
+end
+
+func is_const(e: word): word
+    var k: word = xkind[e]
+    var s: word
+    if k == x_num then
+        return 1
+    elif k == x_name then
+        s = lookup(xval[e])
+        if (s != 0) and (ykind[s] == y_const) then
+            return 1
+        end
+        return 0
+    elif k == x_call then
+        if (xval[e] == n_len) and (xb[e] == 1) then
+            return array_length(argn(e, 0))
+        end
+        return 0
+    elif k == x_unary then
+        return is_const(xa[e])
+    elif k == x_binary then
+        if is_const(xa[e]) == 0 then
+            return 0
+        end
+        return is_const(xb[e])
+    end
+    return 0
+end
+
+func report_unknown(e: word): word
+    if e == 0 then
+        return 0
+    end
+    var found: word = 0
+    var k: word = xkind[e]
+    var i: word
+    if ((k == x_name) or (k == x_index)) and (lookup(xval[e]) == 0) then
+        mbeg()
+        lit("unknown name ", 13)
+        mq(xval[e])
+        xerr(e)
+        found = 1
+    end
+    if k == x_call then
+        if (is_builtin(xval[e]) == 0) and (lookup(xval[e]) == 0) then
+            mbeg()
+            lit("unknown function ", 17)
+            mq(xval[e])
+            xerr(e)
+            found = 1
+        end
+        for i = 0 to xb[e] - 1 do
+            if report_unknown(argn(e, i)) == 1 then
+                found = 1
+            end
+        end
+    end
+    if (k == x_index) or (k == x_unary) or (k == x_binary) then
+        if report_unknown(xa[e]) == 1 then
+            found = 1
+        end
+    end
+    if k == x_binary then
+        if report_unknown(xb[e]) == 1 then
+            found = 1
+        end
+    end
+    return found
+end
+
+func compare_holds(op: word, s: word): word
+    var r: word = 0
+    if op == o_lt then
+        r = s < 0
+    elif op == o_le then
+        r = s <= 0
+    elif op == o_gt then
+        r = s > 0
+    elif op == o_ge then
+        r = s >= 0
+    elif op == o_eq then
+        r = s == 0
+    else
+        r = s != 0
+    end
+    if r == 1 then
+        return 1
+    end
+    return -1
+end
+
+func cmp_words(x: word, y: word): word
+    if x < y then
+        return -1
+    elif x > y then
+        return 1
+    end
+    return 0
+end
+
+func monadic_w(op: word, x: word): word
+    if (op == o_minus) or (op == o_tilde) or (op == o_not) then
+        return -x
+    elif op == o_inc then
+        return x + 1
+    elif op == o_dec then
+        return x - 1
+    elif op == o_ist then
+        return %|x
+    elif op == o_isu then
+        return %/x
+    elif op == o_isf then
+        return %-x
+    elif op == o_clu then
+        return /\x
+    end
+    return \/x
+end
+
+func tritwise_w(op: word, x: word, y: word): word
+    if op == o_and then
+        return x & y
+    elif op == o_or then
+        return x | y
+    elif op == o_nand then
+        return x ~& y
+    elif op == o_nor then
+        return x ~| y
+    elif op == o_xor then
+        return x ^ y
+    elif op == o_any then
+        return x ** y
+    elif op == o_cons then
+        return x /% y
+    end
+    return x /+ y
+end
+
+func div_zero(e: word)
+    mbeg()
+    lit("division by zero in a constant", 30)
+    xerr(e)
+end
+
+func binary_w(e: word, x: word, y: word, w: word): word
+    var op: word = logic_op(xop[e])
+    var logical: word = 0
+    var r: word
+    if oplogic[op] != 0 then
+        logical = 1
+        op = oplogic[op]
+    end
+    if op == o_cmp then
+        r = cmp_words(x, y)
+    elif op == o_plus then
+        r = x + y
+    elif op == o_minus then
+        r = x - y
+    elif op == o_times then
+        r = x * y
+    elif (op == o_div) or (op == o_mod) then
+        if y == 0 then
+            div_zero(e)
+            fv = 0
+            return 1
+        end
+        if op == o_div then
+            r = x / y
+        else
+            r = x % y
+        end
+    else
+        r = tritwise_w(op, x, y)
+    end
+    r = wrapw(r, w)
+    if logical == 1 then
+        r = sgn(r)
+    end
+    fv = r
+    return 1
+end
+
+func foldw(e: word, w: word): word
+    var k: word = xkind[e]
+    var s: word
+    var x: word
+    if k == x_num then
+        if xaux[e] != 0 then
+            fv = btow(xaux[e], w)
+        else
+            fv = wrapw(xval[e], w)
+        end
+        return 1
+    elif k == x_name then
+        s = lookup(xval[e])
+        if (s == 0) or (ykind[s] != y_const) then
+            return 0
+        end
+        fv = wrapw(yval[s], w)
+        return 1
+    elif k == x_call then
+        if (xval[e] != n_len) or (xb[e] != 1) then
+            return 0
+        end
+        if array_length(argn(e, 0)) == 0 then
+            return 0
+        end
+        fv = wrapw(alen, w)
+        return 1
+    elif k == x_unary then
+        if foldw(xa[e], w) == 0 then
+            return 0
+        end
+        fv = wrapw(monadic_w(xop[e], fv), w)
+        return 1
+    elif k == x_binary then
+        if is_cmp(xop[e]) == 1 then
+            if foldw(xa[e], 27) == 0 then
+                return 0
+            end
+            x = fv
+            if foldw(xb[e], 27) == 0 then
+                return 0
+            end
+            fv = compare_holds(xop[e], cmp_words(x, fv))
+            return 1
+        end
+        if foldw(xa[e], w) == 0 then
+            return 0
+        end
+        x = fv
+        if foldw(xb[e], w) == 0 then
+            return 0
+        end
+        return binary_w(e, x, fv, w)
+    end
+    return 0
+end
+
+func trit_op(op: word, a: word, b: word): word
+    var s: word = a + b
+    if op == o_and then
+        if a < b then
+            return a
+        end
+        return b
+    elif op == o_or then
+        if a > b then
+            return a
+        end
+        return b
+    elif op == o_nand then
+        if a < b then
+            return -a
+        end
+        return -b
+    elif op == o_nor then
+        if a > b then
+            return -a
+        end
+        return -b
+    elif op == o_xor then
+        return -(a * b)
+    elif op == o_any then
+        return sgn(s)
+    elif op == o_cons then
+        if a == b then
+            return a
+        end
+        return 0
+    end
+    if s == 2 then
+        return -1
+    elif s == -2 then
+        return 1
+    end
+    return s
+end
+
+func trit_mono(op: word, a: word): word
+    if op == o_ist then
+        if a == 1 then
+            return 1
+        end
+        return -1
+    elif op == o_isu then
+        if a == 0 then
+            return 1
+        end
+        return -1
+    elif op == o_isf then
+        if a == -1 then
+            return 1
+        end
+        return -1
+    elif op == o_clu then
+        if a > 0 then
+            return a
+        end
+        return 0
+    end
+    if a < 0 then
+        return a
+    end
+    return 0
+end
+
+func bmono(op: word, x: word): word
+    var r: word
+    var i: word
+    var d: word
+    var bx: word
+    var b: word
+    if (op == o_minus) or (op == o_tilde) or (op == o_not) then
+        r = bneg(x)
+    elif (op == o_inc) or (op == o_dec) then
+        r = bfromw(1)
+        if op == o_inc then
+            r = badd(x, r, 1)
+        else
+            r = badd(x, r, -1)
+        end
+    else
+        r = bnew()
+        bx = x * bw
+        b = r * bw
+        for i = 0 to 80 do
+            d = trit_mono(op, bt[bx + i])
+            bt[b + i] = d
+        end
+    end
+    bwrap(r, 81)
+    return r
+end
+
+func foldb_leaf(e: word): word
+    var k: word = xkind[e]
+    var s: word
+    var i: word
+    if k == x_num then
+        if xaux[e] == 0 then
+            return bfromw(xval[e])
+        end
+        s = bnew()
+        for i = 0 to 80 do
+            bt[s * bw + i] = bt[xaux[e] * bw + i]
+        end
+        return s
+    elif k == x_name then
+        s = lookup(xval[e])
+        if (s == 0) or (ykind[s] != y_const) then
+            return 0
+        end
+        return bfromw(yval[s])
+    elif (k == x_call) or (k == x_binary) then
+        if foldw(e, 27) == 0 then
+            return 0
+        end
+        return bfromw(fv)
+    end
+    return 0
+end
+
+func foldb_op(e: word, x: word, y: word): word
+    var op: word = logic_op(xop[e])
+    var logical: word = 0
+    var r: word
+    var i: word
+    var d: word
+    if oplogic[op] != 0 then
+        logical = 1
+        op = oplogic[op]
+    end
+    if op == o_cmp then
+        r = bfromw(bcmp(x, y))
+    elif op == o_plus then
+        r = badd(x, y, 1)
+    elif op == o_minus then
+        r = badd(x, y, -1)
+    elif op == o_times then
+        r = bmul(x, y)
+    elif (op == o_div) or (op == o_mod) then
+        if bsign(y) == 0 then
+            div_zero(e)
+            return bnew()
+        end
+        bdivmod(x, y)
+        r = bq
+        if op == o_mod then
+            r = br
+        end
+    else
+        r = bnew()
+        for i = 0 to 80 do
+            d = trit_op(op, bt[x * bw + i], bt[y * bw + i])
+            bt[r * bw + i] = d
+        end
+    end
+    bwrap(r, 81)
+    if logical == 1 then
+        r = bfromw(bsign(r))
+    end
+    return r
+end
+
+func foldb(e: word): word
+    var mark: word = btop
+    var x: word
+    var r: word = 0
+    if xkind[e] == x_unary then
+        x = foldb(xa[e])
+        if x != 0 then
+            r = bmono(xop[e], x)
+        end
+    elif (xkind[e] == x_binary) and (is_cmp(xop[e]) == 0) then
+        x = foldb(xa[e])
+        if x != 0 then
+            r = foldb(xb[e])
+            if r != 0 then
+                r = foldb_op(e, x, r)
+            end
+        end
+    else
+        r = foldb_leaf(e)
+    end
+    if r == 0 then
+        btop = mark
+        return 0
+    end
+    return bkeep(mark, r)
+end
+
+func atom_lit(s: tryte[], n: word): word
+    sbeg()
+    lit(s, n)
+    return send(1)
+end
+
+func zero(): word
+    sbeg()
+    ch('0')
+    return send(1)
+end
+
+func number_val(v: word): word
+    sbeg()
+    num(v)
+    if v < 0 then
+        return send(2)
+    end
+    return send(1)
+end
+
+func paren(v: word, max: word): word
+    if slev[v] > max then
+        sbeg()
+        ch('(')
+        sp(v)
+        ch(')')
+        return send(1)
+    end
+    return v
+end
+
+func temp_ref(offset: word, width: word): word
+    sbeg()
+    if width == 27 then
+        lit("word[", 5)
+    else
+        ch('[')
+    end
+    lit("3f + temps_", 11)
+    nm(dname[fn])
+    if offset != 0 then
+        lit(" + ", 3)
+        num(offset)
+    end
+    ch(']')
+    return send(1)
+end
+
+func alloc_temp(): word
+    var offset: word = temp_used
+    temp_used += 3
+    if temp_used > temp_max then
+        temp_max = temp_used
+    end
+    return offset
+end
+
+func spill(v: word, width: word): word
+    var r: word = temp_ref(alloc_temp(), width)
+    ei()
+    sp(r)
+    lit(" = ", 3)
+    sp(v)
+    enl()
+    return r
+end
+
+func local_ref(s: word, b: word): word
+    sbeg()
+    if (b == 1) or (b == 9) then
+        lit("[3f + ", 6)
+    else
+        lit("word[3f + ", 10)
+    end
+    sym_terry(s)
+    ch(']')
+    return send(1)
+end
+
+func global_ref(s: word): word
+    sbeg()
+    sym_terry(s)
+    return send(1)
+end
+
+func element_ref(s: word, index: word): word
+    var t: word = trytes_of(ybase[s])
+    var off: word
+    if ykind[s] == y_global then
+        sbeg()
+        sym_terry(s)
+        ch('[')
+        sp(index)
+        ch(']')
+        return send(1)
+    end
+    if t == 1 then
+        off = paren(index, 4)
+    else
+        off = paren(index, 3)
+    end
+    sbeg()
+    if t == 1 then
+        ch('[')
+    else
+        lit("word[", 5)
+    end
+    if yshape[s] == sh_ref then
+        lit("word[3f + ", 10)
+        sym_terry(s)
+        ch(']')
+    else
+        lit("3f + ", 5)
+        sym_terry(s)
+    end
+    lit(" + ", 3)
+    sp(off)
+    if t != 1 then
+        lit(" * ", 3)
+        num(t)
+    end
+    ch(']')
+    return send(1)
+end
+
+func array_symbol(e: word, report: word): word
+    var s: word = lookup(xval[e])
+    if s == 0 then
+        if report == 1 then
+            mbeg()
+            lit("unknown name ", 13)
+            mq(xval[e])
+            xerr(e)
+        end
+        return 0
+    end
+    if ((ykind[s] != y_global) and (ykind[s] != y_local)) or (yshape[s] == sh_scalar) then
+        if report == 1 then
+            mbeg()
+            mq(xval[e])
+            lit(" is not an array", 16)
+            xerr(e)
+        end
+        return 0
+    end
+    return s
+end
+
+func scalar_symbol(e: word): word
+    var s: word = lookup(xval[e])
+    if s == 0 then
+        mbeg()
+        lit("unknown name ", 13)
+        mq(xval[e])
+        xerr(e)
+        return 0
+    end
+    if ykind[s] == y_func then
+        mbeg()
+        mq(xval[e])
+        lit(" is a function", 14)
+        xerr(e)
+        return 0
+    end
+    if (ykind[s] != y_const) and (yshape[s] != sh_scalar) then
+        mbeg()
+        mq(xval[e])
+        lit(" is an array; index it", 22)
+        xerr(e)
+        return 0
+    end
+    return s
+end
+
+func triple_allowed(e: word): word
+    var op: word = xop[e]
+    if xkind[e] == x_unary then
+        if op == o_minus then
+            return 1
+        end
+        return 0
+    end
+    if xkind[e] == x_binary then
+        if (op == o_plus) or (op == o_minus) or (op == o_times) or (op == o_cmp) or (is_cmp(op) == 1) then
+            return 1
+        end
+        return 0
+    end
+    return 1
+end
+
+func triple_error(e: word)
+    mbeg()
+    lit("a triple supports only +, -, *, comparisons and print", 53)
+    xerr(e)
+end
+
+func check_triple_ops(e: word): word
+    var k: word = xkind[e]
+    if (k == x_unary) or (k == x_binary) then
+        if triple_allowed(e) == 0 then
+            if type_of(xa[e]) == 81 then
+                triple_error(e)
+                return 0
+            end
+            if k == x_binary then
+                if type_of(xb[e]) == 81 then
+                    triple_error(e)
+                    return 0
+                end
+            end
+        end
+    end
+    return 1
+end
+
+func goto_line(l: word)
+    ei()
+    lit("goto T", 6)
+    num(l)
+    enl()
+end
+
+func triple_sign(a: word, b: word): word
+    lower_triple(a)
+    if b != 0 then
+        el("push 9a", 7)
+        lower_triple(b)
+        el("MOV 9c, 9a", 10)
+        el("pop 9a", 6)
+        el("CMP 9a, 9c", 10)
+    else
+        el("CMPI 9a, 0", 10)
+    end
+    var r: word = temp_ref(alloc_temp(), 27)
+    var minus: word = new_label()
+    var zl: word = new_label()
+    var plus: word = new_label()
+    var done: word = new_label()
+    ei()
+    lit("BR3 T", 5)
+    num(minus)
+    lit(", T", 3)
+    num(zl)
+    lit(", T", 3)
+    num(plus)
+    enl()
+    put_label(minus)
+    ei()
+    sp(r)
+    lit(" = -1", 5)
+    enl()
+    goto_line(done)
+    put_label(zl)
+    ei()
+    sp(r)
+    lit(" = 0", 4)
+    enl()
+    goto_line(done)
+    put_label(plus)
+    ei()
+    sp(r)
+    lit(" = 1", 4)
+    enl()
+    put_label(done)
+    return r
+end
+
+func lower_pair(a: word, b: word, width: word)
+    var x: word = lower(a, width)
+    if has_call(b) == 1 then
+        if is_const(a) == 0 then
+            x = spill(x, width)
+        end
+    end
+    var y: word = lower(b, width)
+    lp_x = x
+    lp_y = y
+end
+
+func string_error(e: word)
+    mbeg()
+    lit("a string can only initialize or be passed as a tryte array", 58)
+    xerr(e)
+end
+
+func lower(e: word, width: word): word
+    var k: word = xkind[e]
+    var s: word
+    var x: word
+    var y: word
+    var op: word
+    if check_triple_ops(e) == 0 then
+        return zero()
+    end
+    if (k != x_raw) and (k != x_str) then
+        if is_const(e) == 1 then
+            foldw(e, width)
+            return number_val(fv)
+        end
+    end
+    if k == x_raw then
+        return xval[e]
+    elif k == x_str then
+        string_error(e)
+        return zero()
+    elif k == x_name then
+        s = scalar_symbol(e)
+        if s == 0 then
+            return zero()
+        end
+        if ykind[s] == y_global then
+            return global_ref(s)
+        end
+        return local_ref(s, ybase[s])
+    elif k == x_index then
+        s = array_symbol(e, 1)
+        if s == 0 then
+            return zero()
+        end
+        x = lower(xa[e], 27)
+        return element_ref(s, x)
+    elif k == x_call then
+        if xval[e] == n_eof then
+            if xb[e] != 0 then
+                mbeg()
+                lit("eof takes no arguments", 22)
+                xerr(e)
+            end
+            return atom_lit("truman_eof", 10)
+        end
+        if xval[e] == n_len then
+            if xb[e] != 1 then
+                mbeg()
+                lit("len takes 1 argument", 20)
+                xerr(e)
+                return zero()
+            end
+            x = argn(e, 0)
+            if xkind[x] == x_name then
+                if array_symbol(x, 0) != 0 then
+                    mbeg()
+                    lit("the length of an array parameter is not known", 45)
+                    xerr(x)
+                    return zero()
+                end
+            end
+            mbeg()
+            lit("len needs an array variable", 27)
+            xerr(e)
+            return zero()
+        end
+        return emit_call(e, 1)
+    elif k == x_unary then
+        x = lower(xa[e], width)
+        op = xop[e]
+        if op == o_not then
+            op = o_minus
+        end
+        sbeg()
+        opout(op)
+        if slev[x] > 1 then
+            ch('(')
+            sp(x)
+            ch(')')
+        else
+            sp(x)
+        end
+        return send(2)
+    end
+    op = xop[e]
+    if (is_cmp(op) == 1) or (op == o_cmp) then
+        if (type_of(xa[e]) == 81) or (type_of(xb[e]) == 81) then
+            if check_triple_ops(xa[e]) == 0 then
+                return zero()
+            end
+            if check_triple_ops(xb[e]) == 0 then
+                return zero()
+            end
+            s = triple_sign(xa[e], xb[e])
+            if op == o_cmp then
+                return s
+            end
+        else
+            s = 27
+            if op == o_cmp then
+                s = width
+            end
+            x = lower(xa[e], s)
+            if has_call(xb[e]) == 1 then
+                if is_const(xa[e]) == 0 then
+                    x = spill(x, s)
+                end
+            end
+            y = lower(xb[e], s)
+            x = paren(x, 5)
+            y = paren(y, 5)
+            sbeg()
+            sp(x)
+            lit(" <=> ", 5)
+            sp(y)
+            if op == o_cmp then
+                return send(6)
+            end
+            s = send(1)
+        end
+        sbeg()
+        sp(s)
+        lit(" ? ", 3)
+        opout(op)
+        lit(" 1 : -1", 7)
+        return send(7)
+    end
+    x = lower(xa[e], width)
+    if has_call(xb[e]) == 1 then
+        if is_const(xa[e]) == 0 then
+            x = spill(x, width)
+        end
+    end
+    y = lower(xb[e], width)
+    op = logic_op(op)
+    k = oplev[op]
+    x = paren(x, k)
+    y = paren(y, k - 1)
+    sbeg()
+    sp(x)
+    ch(' ')
+    opout(op)
+    ch(' ')
+    sp(y)
+    return send(k)
+end
+
+func bslice(k: word, from: word): word
+    var b: word = k * bw + from
+    var r: word = 0
+    var i: word = 26
+    while i >= 0 do
+        r = r * 3 + bt[b + i]
+        i -= 1
+    end
+    return r
+end
+
+func load_triple_constant(k: word)
+    if bfits(k, 27) == 1 then
+        ei()
+        lit("9a = ", 5)
+        num(btow(k, 27))
+        enl()
+        return
+    end
+    ei()
+    lit("9a = ", 5)
+    num(bslice(k, 54))
+    enl()
+    el("SHL 9a, 27", 10)
+    ei()
+    lit("9c = ", 5)
+    num(bslice(k, 27))
+    enl()
+    el("ADD 9a, 9c", 10)
+    el("SHL 9a, 27", 10)
+    ei()
+    lit("9c = ", 5)
+    num(bslice(k, 0))
+    enl()
+    el("ADD 9a, 9c", 10)
+end
+
+func lower_triple(e: word)
+    var k: word = xkind[e]
+    var s: word
+    var op: word = xop[e]
+    if check_triple_ops(e) == 0 then
+        return
+    end
+    if (k != x_raw) and (k != x_str) then
+        if is_const(e) == 1 then
+            s = btop
+            load_triple_constant(foldb(e))
+            btop = s
+            return
+        end
+    end
+    if k == x_name then
+        s = lookup(xval[e])
+        if s != 0 then
+            if ((ykind[s] == y_global) or (ykind[s] == y_local)) and (yshape[s] == sh_scalar) and (ybase[s] == 81) then
+                ei()
+                if ykind[s] == y_global then
+                    lit("9a = ", 5)
+                    sym_terry(s)
+                else
+                    lit("LD 9a, [3f + ", 13)
+                    sym_terry(s)
+                    ch(']')
+                end
+                enl()
+                return
+            end
+        end
+    end
+    if (k == x_unary) and (op == o_minus) then
+        lower_triple(xa[e])
+        el("NEG 9a", 6)
+        return
+    end
+    if (k == x_binary) and ((op == o_plus) or (op == o_minus) or (op == o_times)) then
+        lower_triple(xa[e])
+        el("push 9a", 7)
+        lower_triple(xb[e])
+        el("MOV 9c, 9a", 10)
+        el("pop 9a", 6)
+        if op == o_plus then
+            el("ADD 9a, 9c", 10)
+        elif op == o_minus then
+            el("SUB 9a, 9c", 10)
+        else
+            el("MUL 9a, 9c", 10)
+        end
+        return
+    end
+    s = lower(e, 27)
+    ei()
+    lit("3a = ", 5)
+    sp(s)
+    enl()
+    el("9a = 3a", 7)
+end
+
+func printable(start: word, n: word): word
+    var i: word
+    var c: word
+    for i = 0 to n - 1 do
+        c = sch[start + i]
+        if ((c < 32) or (c >= 127)) and (c != 10) and (c != 9) then
+            return 0
+        end
+    end
+    return 1
+end
+
+func put_string(start: word, n: word)
+    var i: word
+    var c: word
+    ch('"')
+    for i = 0 to n - 1 do
+        c = sch[start + i]
+        if c == 10 then
+            lit("\\n", 2)
+        elif c == 9 then
+            lit("\\t", 2)
+        elif (c == '"') or (c == '\\') then
+            ch('\\')
+            ch(c)
+        else
+            ch(c)
+        end
+    end
+    ch('"')
+end
+
+func put_values(start: word, n: word)
+    var i: word
+    ch('{')
+    for i = 0 to n - 1 do
+        if i > 0 then
+            lit(", ", 2)
+        end
+        num(wrap9(sch[start + i]))
+    end
+end
+
+func elem_name(b: word)
+    if b == 1 then
+        lit("trit", 4)
+    elif b == 9 then
+        lit("tryte", 5)
+    else
+        lit("word", 4)
+    end
+end
+
+func array_address(e: word, element: word, what: word): word
+    var s: word
+    var n: word
+    if xkind[e] == x_str then
+        if element != 9 then
+            mbeg()
+            lit("a string is a tryte array; ", 27)
+            nm(what)
+            lit(" needs a ", 9)
+            if element == 1 then
+                lit("trit", 4)
+            else
+                lit("word", 4)
+            end
+            lit(" array", 6)
+            xerr(e)
+            return zero()
+        end
+        strings += 1
+        n = strings
+        tgt = 1
+        lit("tryte s", 7)
+        num(n)
+        ch('[')
+        if xaux[e] == 0 then
+            ch('1')
+        else
+            num(xaux[e])
+        end
+        lit("] = ", 4)
+        if (xaux[e] != 0) and (printable(xval[e], xaux[e]) == 1) then
+            put_string(xval[e], xaux[e])
+        else
+            put_values(xval[e], xaux[e])
+            if xaux[e] == 0 then
+                ch('0')
+            end
+            ch('}')
+        end
+        ch(10)
+        sbeg()
+        lit("@s", 2)
+        num(n)
+        return send(1)
+    end
+    if xkind[e] != x_name then
+        mbeg()
+        nm(what)
+        lit(" needs an array variable", 24)
+        xerr(e)
+        return zero()
+    end
+    s = array_symbol(e, 1)
+    if s == 0 then
+        return zero()
+    end
+    if ybase[s] != element then
+        mbeg()
+        nm(what)
+        lit(" needs a ", 9)
+        elem_name(element)
+        lit(" array", 6)
+        xerr(e)
+        return zero()
+    end
+    sbeg()
+    if ykind[s] == y_global then
+        ch('@')
+        sym_terry(s)
+    elif yshape[s] == sh_ref then
+        lit("word[3f + ", 10)
+        sym_terry(s)
+        ch(']')
+    else
+        lit("3f + ", 5)
+        sym_terry(s)
+    end
+    return send(1)
+end
+
+func row_char(i: word): word
+    return 'a' + i
+end
+
+func load_register(i: word, b: word, t: word)
+    ei()
+    if (b == 1) or (b == 9) then
+        ch('1')
+        ch(row_char(i))
+        lit(" = ", 3)
+        sp(t)
+        enl()
+        ei()
+        ch('3')
+        ch(row_char(i))
+        lit(" = 1", 4)
+        ch(row_char(i))
+    else
+        ch('3')
+        ch(row_char(i))
+        lit(" = ", 3)
+        sp(t)
+    end
+    enl()
+end
+
+func spill_if_later(call: word, b0: word, i: word, v: word): word
+    var j: word
+    for j = i + 1 to xb[call] - 1 do
+        if as_arr[b0 + j] == 0 then
+            if has_call(argn(call, j)) == 1 then
+                if is_const(argn(call, i)) == 0 then
+                    return spill(v, eval_width(as_base[b0 + i]))
+                end
+                return v
+            end
+        end
+    end
+    return v
+end
+
+func bad_argument(a: word): word
+    if xkind[a] == x_str then
+        string_error(a)
+        return 1
+    end
+    if xkind[a] == x_call then
+        if type_of(a) == 0 then
+            mbeg()
+            mq(xval[a])
+            lit(" does not return a value", 24)
+            xerr(a)
+            return 1
+        end
+    end
+    return 0
+end
+
+func lower_args(call: word, b0: word, count: word)
+    var i: word
+    var v: word
+    for i = 0 to count - 1 do
+        v = argn(call, i)
+        if as_arr[b0 + i] == 1 then
+            v = array_address(v, as_base[b0 + i], xval[call])
+        elif bad_argument(v) == 1 then
+            v = zero()
+        else
+            v = lower(v, eval_width(as_base[b0 + i]))
+            v = spill_if_later(call, b0, i, v)
+        end
+        as_txt[b0 + i] = v
+    end
+end
+
+func arity(e: word, low: word, high: word): word
+    var n: word = xb[e]
+    if (n < low) or (n > high) then
+        mbeg()
+        nm(xval[e])
+        lit(" takes ", 7)
+        num(low)
+        if low == high then
+            lit(" argument", 9)
+            if low != 1 then
+                ch('s')
+            end
+        else
+            lit(" or ", 4)
+            num(high)
+            lit(" arguments", 10)
+        end
+        xerr(e)
+        return 0
+    end
+    return 1
+end
+
+func result_value(want: word): word
+    if want == 0 then
+        return zero()
+    end
+    var r: word = temp_ref(alloc_temp(), 27)
+    ei()
+    sp(r)
+    lit(" = 3a", 5)
+    enl()
+    return r
+end
+
+func no_value(e: word)
+    mbeg()
+    mq(xval[e])
+    lit(" does not return a value", 24)
+    xerr(e)
+end
+
+func void_check(e: word, want: word)
+    if want == 1 then
+        no_value(e)
+    end
+end
+
+func spec(b0: word, i: word, is_array: word, b: word)
+    as_arr[b0 + i] = is_array
+    as_base[b0 + i] = b
+end
+
+func reg_line(r: word, t: word)
+    ei()
+    ch('3')
+    ch(r)
+    lit(" = ", 3)
+    sp(t)
+    enl()
+end
+
+func emit_builtin(e: word, want: word, b0: word): word
+    var n: word = xval[e]
+    var a: word
+    var c: word
+    if (n == n_print) or (n == n_print_trits) or (n == n_print_char) or (n == n_exit) then
+        void_check(e, want)
+        if arity(e, 1, 1) == 0 then
+            return zero()
+        end
+        a = argn(e, 0)
+        if (n == n_print) and (type_of(a) == 81) then
+            lower_triple(a)
+            use_print_triple = 1
+            el("gosub TrumanPrintTriple", 23)
+            return zero()
+        end
+        if type_of(a) == 81 then
+            triple_error(a)
+            return zero()
+        end
+        spec(b0, 0, 0, 27)
+        lower_args(e, b0, 1)
+        reg_line('a', as_txt[b0])
+        if n == n_print then
+            el("3b = 0", 6)
+            el("call 1", 6)
+        elif n == n_print_trits then
+            el("3b = 1", 6)
+            el("call 1", 6)
+        elif n == n_exit then
+            el("call 0", 6)
+        else
+            el("call 2", 6)
+        end
+        return zero()
+    end
+    if n == n_print_str then
+        void_check(e, want)
+        if arity(e, 1, 2) == 0 then
+            return zero()
+        end
+        spec(b0, 0, 1, 9)
+        spec(b0, 1, 0, 27)
+        lower_args(e, b0, xb[e])
+        if xb[e] == 1 then
+            a = argn(e, 0)
+            c = 0
+            if xkind[a] == x_str then
+                c = xaux[a]
+            elif xkind[a] == x_name then
+                if array_length(a) == 1 then
+                    c = alen
+                else
+                    n = lookup(xval[a])
+                    if n != 0 then
+                        if ((ykind[n] == y_global) or (ykind[n] == y_local)) and (yshape[n] == sh_ref) then
+                            mbeg()
+                            lit("the length of an array parameter is not known; pass it", 54)
+                            xerr(a)
+                        end
+                    end
+                end
+            end
+            as_txt[b0 + 1] = number_val(c)
+        end
+        reg_line('a', as_txt[b0])
+        reg_line('b', as_txt[b0 + 1])
+        use_print_str = 1
+        el("gosub TrumanPrintStr", 20)
+        return zero()
+    end
+    if (n == n_read_char) or (n == n_read_int) then
+        if arity(e, 0, 0) == 0 then
+            return zero()
+        end
+        use_read = 1
+        if n == n_read_char then
+            el("gosub TrumanReadChar", 20)
+        else
+            el("gosub TrumanReadInt", 19)
+        end
+        return result_value(want)
+    end
+    if (n == n_open) or (n == n_read) or (n == n_write) then
+        if arity(e, 3, 3) == 0 then
+            return zero()
+        end
+        if n == n_open then
+            spec(b0, 0, 1, 9)
+            spec(b0, 1, 0, 27)
+        else
+            spec(b0, 0, 0, 27)
+            spec(b0, 1, 1, 9)
+        end
+        spec(b0, 2, 0, 27)
+        lower_args(e, b0, 3)
+        reg_line('a', as_txt[b0])
+        reg_line('b', as_txt[b0 + 1])
+        reg_line('c', as_txt[b0 + 2])
+        if n == n_open then
+            el("call 5", 6)
+        elif n == n_read then
+            el("call 6", 6)
+        else
+            el("call 7", 6)
+        end
+        el("3a += 3b", 8)
+        return result_value(want)
+    end
+    if n == n_close then
+        if arity(e, 1, 1) == 0 then
+            return zero()
+        end
+        spec(b0, 0, 0, 27)
+        lower_args(e, b0, 1)
+        reg_line('a', as_txt[b0])
+        el("call 8", 6)
+        el("3a += 3b", 8)
+        return result_value(want)
+    end
+    if (n == n_eof) or (n == n_len) then
+        if want == 0 then
+            mbeg()
+            lit("the result of ", 14)
+            nm(n)
+            lit(" is not used", 12)
+            xerr(e)
+            return zero()
+        end
+        return lower(e, 27)
+    end
+    return zero()
+end
+
+func function_label(name: word)
+    var i: word
+    var c: word
+    var s: word = nst[name]
+    ch('F')
+    for i = 0 to nln[name] - 1 do
+        c = npool[s + i]
+        if c == '_' then
+            c = 'U'
+        end
+        ch(c)
+    end
+end
+
+func emit_call(e: word, want: word): word
+    var b0: word = astop
+    var s: word
+    var f: word
+    var i: word
+    astop += 4
+    if astop >= ascap then
+        too_deep()
+    end
+    if is_builtin(xval[e]) == 1 then
+        s = emit_builtin(e, want, b0)
+        astop = b0
+        return s
+    end
+    astop = b0
+    s = lookup(xval[e])
+    if s == 0 then
+        mbeg()
+        lit("unknown function ", 17)
+        mq(xval[e])
+        xerr(e)
+        return zero()
+    end
+    if ykind[s] != y_func then
+        mbeg()
+        mq(xval[e])
+        lit(" is not a function", 18)
+        xerr(e)
+        return zero()
+    end
+    f = yfunc[s]
+    if xb[e] != dpcount[f] then
+        mbeg()
+        nm(xval[e])
+        lit(" takes ", 7)
+        num(dpcount[f])
+        lit(" argument", 9)
+        if dpcount[f] != 1 then
+            ch('s')
+        end
+        xerr(e)
+        return zero()
+    end
+    if (want == 1) and (dresult[f] == 0) then
+        no_value(e)
+        return zero()
+    end
+    astop = b0 + 4
+    for i = 0 to dpcount[f] - 1 do
+        s = dparams[f] + i
+        if pshape[s] == sh_ref then
+            spec(b0, i, 1, pbase[s])
+        else
+            spec(b0, i, 0, pbase[s])
+        end
+    end
+    lower_args(e, b0, dpcount[f])
+    for i = 0 to dpcount[f] - 1 do
+        if as_arr[b0 + i] == 1 then
+            load_register(i, 27, as_txt[b0 + i])
+        else
+            load_register(i, as_base[b0 + i], as_txt[b0 + i])
+        end
+    end
+    ei()
+    lit("gosub ", 6)
+    function_label(dname[f])
+    enl()
+    astop = b0
+    return result_value(want)
+end
+func line_comment(l: word)
+    if l == commented_line then
+        return
+    end
+    commented_line = l
+    var p: word = srcn
+    if l <= nlines then
+        p = lstart[l]
+    end
+    while (src[p] == ' ') or (src[p] == 9) do
+        p += 1
+    end
+    var e: word = p
+    while (e < srcn) and (src[e] != 10) and (src[e] != 0) do
+        e += 1
+    end
+    while (e > p) and ((src[e - 1] == ' ') or (src[e - 1] == 9) or (src[e - 1] == 13)) do
+        e -= 1
+    end
+    tgt = 0
+    lit("    # ", 6)
+    while p < e do
+        ch(src[p])
+        p += 1
+    end
+    ch(10)
+end
+
+func begin_statement(l: word)
+    temp_used = 0
+    line_comment(l)
+end
+
+func raw_expr(at: word, t: word, width: word): word
+    xn += 1
+    if xn >= xcap then
+        too_big()
+    end
+    xkind[xn] = x_raw
+    xline[xn] = xline[at]
+    xcol[xn] = xcol[at]
+    xval[xn] = t
+    xaux[xn] = width
+    return xn
+end
+
+func store_value(target: word, b: word, value: word)
+    var v: word
+    if b == 81 then
+        lower_triple(value)
+        ei()
+        lit("ST 9a, [", 8)
+        sp(target)
+        ch(']')
+        enl()
+        return
+    end
+    if xkind[value] == x_call then
+        if (type_of(value) == 0) and (is_builtin(xval[value]) == 1) then
+            emit_call(value, 1)
+            return
+        end
+    end
+    v = lower(value, eval_width(b))
+    if b == 1 then
+        ei()
+        lit("1a = ", 5)
+        sp(v)
+        enl()
+        el("SHL 1a, 8", 9)
+        el("SHR 1a, 8", 9)
+        ei()
+        sp(target)
+        lit(" = 1a", 5)
+        enl()
+    else
+        ei()
+        sp(target)
+        lit(" = ", 3)
+        sp(v)
+        enl()
+    end
+end
+
+func emit_assign(st: word)
+    var t: word = sa[st]
+    var s: word = lookup(xval[t])
+    var value: word = sc[st]
+    var target: word
+    var te: word = t
+    var index: word
+    var b: word
+    if s == 0 then
+        mbeg()
+        lit("unknown name ", 13)
+        mq(xval[t])
+        xerr(t)
+        return
+    end
+    if ykind[s] == y_const then
+        mbeg()
+        lit("a constant cannot be assigned to", 32)
+        xerr(t)
+        return
+    end
+    if ykind[s] == y_func then
+        mbeg()
+        mq(xval[t])
+        lit(" is a function", 14)
+        xerr(t)
+        return
+    end
+    if xkind[t] == x_index then
+        if yshape[s] == sh_scalar then
+            mbeg()
+            mq(xval[t])
+            lit(" is not an array", 16)
+            xerr(t)
+            return
+        end
+        index = lower(xa[t], 27)
+        b = has_call(value)
+        if (sb[st] != o_assign) and (has_call(xa[t]) == 1) then
+            b = 1
+        end
+        if b == 1 then
+            if is_const(xa[t]) == 0 then
+                index = spill(index, 27)
+            end
+        end
+        target = element_ref(s, index)
+        te = raw_expr(t, target, ybase[s])
+    else
+        if yshape[s] != sh_scalar then
+            mbeg()
+            lit("an array cannot be assigned; assign its elements", 48)
+            xerr(t)
+            return
+        end
+        if ybase[s] == 81 then
+            sbeg()
+            if ykind[s] == y_global then
+                ch('@')
+            else
+                lit("3f + ", 5)
+            end
+            sym_terry(s)
+            target = send(1)
+        elif ykind[s] == y_global then
+            target = global_ref(s)
+        else
+            target = local_ref(s, ybase[s])
+        end
+        if ybase[s] != 81 then
+            te = raw_expr(t, target, ybase[s])
+        end
+    end
+    if sb[st] != o_assign then
+        xn += 1
+        if xn >= xcap then
+            too_big()
+        end
+        xkind[xn] = x_binary
+        xline[xn] = sline[st]
+        xcol[xn] = scol[st]
+        xop[xn] = opasg[sb[st]]
+        xa[xn] = te
+        xb[xn] = value
+        value = xn
+    end
+    if xkind[value] == x_str then
+        string_error(value)
+        return
+    end
+    store_value(target, ybase[s], value)
+end
+
+func array_count(e: word, l: word, c: word): word
+    if is_const(e) == 0 then
+        if report_unknown(e) == 0 then
+            mbeg()
+            lit("an array length must be a constant", 34)
+            if e != 0 then
+                xerr(e)
+            else
+                diag(l, c)
+            end
+        end
+        return 0
+    end
+    foldw(e, 27)
+    if (fv <= 0) or (fv > 4782969) then
+        mbeg()
+        lit("an array length must be between 1 and 4782969", 45)
+        xerr(e)
+        return 0
+    end
+    return fv
+end
+
+func check_array_type(v: word): word
+    ct_base = vbase[v]
+    ct_shape = vshape[v]
+    ct_count = 0
+    if ct_shape != sh_array then
+        return 1
+    end
+    if ct_base == 81 then
+        mbeg()
+        lit("an array cannot hold triples", 28)
+        diag(vline[v], vcol[v])
+        return 0
+    end
+    ct_count = array_count(vcexpr[v], vline[v], vcol[v])
+    if ct_count > 0 then
+        return 1
+    end
+    return 0
+end
+
+func init_string_error(e: word)
+    mbeg()
+    lit("a string initializes a tryte array", 34)
+    xerr(e)
+end
+
+func more_values(e: word)
+    mbeg()
+    lit("more initial values than elements", 33)
+    xerr(e)
+end
+
+func initializer_values(v: word, b: word, count: word): word
+    var init: word = vinit[v]
+    var i: word
+    var item: word
+    var n: word = vlcount[v]
+    if init != 0 then
+        if xkind[init] == x_str then
+            if b != 9 then
+                init_string_error(init)
+                return -1
+            end
+            if xaux[init] > count then
+                more_values(init)
+                return -1
+            end
+            sbeg()
+            if (xaux[init] != 0) and (printable(xval[init], xaux[init]) == 1) then
+                put_string(xval[init], xaux[init])
+            else
+                put_values(xval[init], xaux[init])
+                ch('}')
+            end
+            iv_text = send(1)
+            return xaux[init]
+        end
+    end
+    if vhas[v] == 0 then
+        mbeg()
+        lit("an array is initialized with {...} or a string", 46)
+        xerr(init)
+        return -1
+    end
+    if n > count then
+        more_values(lp[vlist[v] + count])
+        return -1
+    end
+    for i = 0 to n - 1 do
+        item = lp[vlist[v] + i]
+        if is_const(item) == 0 then
+            if report_unknown(item) == 0 then
+                mbeg()
+                lit("an array initializer must be a constant", 39)
+                xerr(item)
+            end
+            return -1
+        end
+    end
+    sbeg()
+    ch('{')
+    for i = 0 to n - 1 do
+        item = lp[vlist[v] + i]
+        foldw(item, eval_width(b))
+        tgt = 2
+        if i > 0 then
+            lit(", ", 2)
+        end
+        num(wrap_to_base(fv, b))
+    end
+    ch('}')
+    iv_text = send(1)
+    return n
+end
+
+func declared_here(name: word, l: word, c: word): word
+    var i: word
+    for i = 0 to lcount - 1 do
+        if yname[lbase + i] == name then
+            mbeg()
+            mq(name)
+            lit(" is already declared", 20)
+            diag(l, c)
+            return 1
+        end
+    end
+    return 0
+end
+
+func data_const_local(n: word, name: word, v: word)
+    tgt = 1
+    lit("const l", 7)
+    num(n)
+    ch('_')
+    nm(name)
+    lit(" = ", 3)
+    num(v)
+    ch(10)
+end
+
+func emit_local_var(st: word)
+    var v: word = sa[st]
+    var b: word
+    var size: word
+    var s: word
+    var n: word
+    var t: word
+    if check_array_type(v) == 0 then
+        return
+    end
+    b = ct_base
+    size = trytes_of(b)
+    if ct_shape == sh_array then
+        size = ct_count * size
+    end
+    local_names += 1
+    data_const_local(local_names, vname[v], frame_used)
+    frame_used += size
+    s = local_slot()
+    yname[s] = vname[v]
+    ybase[s] = b
+    yshape[s] = ct_shape
+    ycount[s] = ct_count
+    ynum[s] = local_names
+    if ct_shape == sh_array then
+        ei()
+        lit("3a = 3f + ", 10)
+        sym_terry(s)
+        enl()
+        ei()
+        lit("3b = ", 5)
+        num(size)
+        enl()
+        el("gosub TrumanZero", 16)
+        use_zero = 1
+        if (vinit[v] != 0) or (vhas[v] == 1) then
+            n = initializer_values(v, b, ct_count)
+            if n > 0 then
+                strings += 1
+                data_size(b)
+                lit(" s", 2)
+                num(strings)
+                ch('[')
+                num(n)
+                lit("] = ", 4)
+                sp(iv_text)
+                ch(10)
+                ei()
+                lit("3a = 3f + ", 10)
+                sym_terry(s)
+                enl()
+                ei()
+                lit("3b = @s", 7)
+                num(strings)
+                enl()
+                ei()
+                lit("3c = ", 5)
+                num(n * trytes_of(b))
+                enl()
+                el("gosub TrumanCopy", 16)
+                use_copy = 1
+            end
+        end
+    else
+        if vhas[v] == 1 then
+            mbeg()
+            lit("only an array takes {...}", 25)
+            diag(vline[v], vcol[v])
+        elif (vinit[v] != 0) and (xkind[vinit[v]] == x_str) then
+            init_string_error(vinit[v])
+        else
+            if b == 81 then
+                sbeg()
+                lit("3f + ", 5)
+                sym_terry(s)
+                t = send(1)
+            else
+                t = local_ref(s, b)
+            end
+            if vinit[v] != 0 then
+                store_value(t, b, vinit[v])
+            else
+                store_value(t, b, 1)
+            end
+        end
+    end
+    if declared_here(vname[v], vline[v], vcol[v]) == 0 then
+        lcount += 1
+    end
+end
+
+func emit_branch(cond: word, then_label: word, else_label: word)
+    var x: word
+    var y: word
+    if check_triple_ops(cond) == 0 then
+        return
+    end
+    if type_of(cond) == 81 then
+        x = triple_sign(cond, 0)
+        ei()
+        lit("goto ", 5)
+        sp(x)
+        lit(" ? > T", 6)
+        num(then_label)
+        lit(" : T", 4)
+        num(else_label)
+        enl()
+        return
+    end
+    if xkind[cond] == x_binary then
+        if is_cmp(xop[cond]) == 1 then
+            if (type_of(xa[cond]) != 81) and (type_of(xb[cond]) != 81) and (is_const(cond) == 0) then
+                lower_pair(xa[cond], xb[cond], 27)
+                x = paren(lp_x, 5)
+                y = paren(lp_y, 5)
+                ei()
+                lit("goto ", 5)
+                sp(x)
+                lit(" <=> ", 5)
+                sp(y)
+                lit(" ? ", 3)
+                opout(xop[cond])
+                lit(" T", 2)
+                num(then_label)
+                lit(" : T", 4)
+                num(else_label)
+                enl()
+                return
+            end
+        end
+    end
+    x = paren(lower(cond, 27), 6)
+    ei()
+    lit("goto ", 5)
+    sp(x)
+    lit(" ? > T", 6)
+    num(then_label)
+    lit(" : T", 4)
+    num(else_label)
+    enl()
+end
+
+func emit_scoped_block(b: word)
+    var saved: word = lcount
+    var i: word
+    for i = 0 to bkct[b] - 1 do
+        emit_stmt(lp[bkst[b] + i])
+    end
+    lcount = saved
+end
+
+func emit_if(st: word)
+    var done: word = new_label()
+    var i: word
+    var p: word
+    var then_label: word
+    var next_label: word
+    for i = 0 to sb[st] - 1 do
+        p = sa[st] + 3 * i
+        if i > 0 then
+            begin_statement(lp[p])
+        end
+        then_label = new_label()
+        next_label = new_label()
+        temp_used = 0
+        emit_branch(lp[p + 1], then_label, next_label)
+        put_label(then_label)
+        emit_scoped_block(lp[p + 2])
+        goto_line(done)
+        put_label(next_label)
+    end
+    if se[st] == 1 then
+        line_comment(sd[st])
+        emit_scoped_block(sc[st])
+    end
+    put_label(done)
+end
+
+func when_head(st: word): word
+    var c: word
+    var v: word = sc[st]
+    var a: word = sa[st]
+    var done: word
+    var i: word
+    if check_triple_ops(v) == 0 then
+        return 0
+    end
+    if type_of(v) == 81 then
+        c = triple_sign(v, 0)
+    else
+        c = paren(lower(v, 27), 6)
+    end
+    done = new_label()
+    for i = 0 to 2 do
+        if lp[a + 6 + i] == 1 then
+            tst[tsn + i] = new_label()
+        else
+            tst[tsn + i] = done
+        end
+    end
+    ei()
+    lit("goto ", 5)
+    sp(c)
+    lit(" ? < T", 6)
+    num(tst[tsn])
+    lit(" == T", 5)
+    num(tst[tsn + 1])
+    lit(" > T", 4)
+    num(tst[tsn + 2])
+    enl()
+    tsn += 3
+    return done
+end
+
+func emit_when(st: word)
+    var done: word = when_head(st)
+    var a: word = sa[st]
+    var i: word
+    var remaining: word
+    if done == 0 then
+        return
+    end
+    remaining = lp[a + 6] + lp[a + 7] + lp[a + 8]
+    for i = 0 to 2 do
+        if lp[a + 6 + i] == 1 then
+            put_label(tst[tsn - 3 + i])
+            line_comment(lp[a + 3 + i])
+            emit_scoped_block(lp[a + i])
+            remaining -= 1
+            if remaining != 0 then
+                goto_line(done)
+            end
+        end
+    end
+    tsn -= 3
+    put_label(done)
+end
+
+func enter_loop(brk_label: word, cont_label: word)
+    brk[loop_depth] = brk_label
+    cnt[loop_depth] = cont_label
+    loop_depth += 1
+end
+
+func emit_while(st: word)
+    var top: word = new_label()
+    var body: word = new_label()
+    var done: word = new_label()
+    put_label(top)
+    emit_branch(sc[st], body, done)
+    put_label(body)
+    enter_loop(done, top)
+    emit_scoped_block(sa[st])
+    loop_depth -= 1
+    goto_line(top)
+    put_label(done)
+end
+
+func step_error(e: word)
+    mbeg()
+    lit("the step must be a nonzero constant", 35)
+    xerr(e)
+end
+
+var fh_var: word
+var fh_by: word
+
+func for_head(st: word): word
+    var t: word = sb[st]
+    var s: word = lookup(xval[t])
+    var by: word = 1
+    var e: word = se[st]
+    var var_text: word
+    var bound: word
+    var top: word
+    var body: word
+    var next_label: word
+    var done: word
+    if (s == 0) or ((ykind[s] != y_global) and (ykind[s] != y_local)) or (yshape[s] != sh_scalar) or (ybase[s] != 27) then
+        mbeg()
+        lit("the loop variable must be a word variable", 41)
+        xerr(t)
+        return 0
+    end
+    if e != 0 then
+        if is_const(e) == 0 then
+            if report_unknown(e) == 0 then
+                step_error(e)
+            end
+            return 0
+        end
+        foldw(e, 27)
+        by = fv
+        if by == 0 then
+            step_error(e)
+            return 0
+        end
+    end
+    if ykind[s] == y_global then
+        var_text = global_ref(s)
+    else
+        var_text = local_ref(s, 27)
+    end
+    local_names += 1
+    tgt = 1
+    lit("const l", 7)
+    num(local_names)
+    lit("_bound = ", 9)
+    num(frame_used)
+    ch(10)
+    frame_used += 3
+    sbeg()
+    lit("word[3f + l", 11)
+    num(local_names)
+    lit("_bound]", 7)
+    bound = send(1)
+    store_value(var_text, 27, sc[st])
+    temp_used = 0
+    store_value(bound, 27, sd[st])
+    top = new_label()
+    body = new_label()
+    next_label = new_label()
+    done = new_label()
+    put_label(top)
+    ei()
+    lit("goto ", 5)
+    sp(var_text)
+    lit(" <=> ", 5)
+    sp(bound)
+    if by > 0 then
+        lit(" ? > T", 6)
+    else
+        lit(" ? < T", 6)
+    end
+    num(done)
+    lit(" : T", 4)
+    num(body)
+    enl()
+    put_label(body)
+    fh_var = var_text
+    fh_by = by
+    return top
+end
+
+func emit_for(st: word)
+    var top: word = for_head(st)
+    var v: word = fh_var
+    var by: word = fh_by
+    if top == 0 then
+        return
+    end
+    enter_loop(top + 3, top + 2)
+    emit_scoped_block(sa[st])
+    loop_depth -= 1
+    put_label(top + 2)
+    ei()
+    sp(v)
+    lit(" += ", 4)
+    num(by)
+    enl()
+    goto_line(top)
+    put_label(top + 3)
+end
+
+func emit_return(st: word)
+    var r: word = dresult[fn]
+    var v: word = sc[st]
+    if (v != 0) and (r == 0) then
+        mbeg()
+        nm(dname[fn])
+        lit(" returns no value", 17)
+        xerr(v)
+        return
+    end
+    if (v == 0) and (r != 0) then
+        mbeg()
+        lit("return needs a value", 20)
+        diag(sline[st], scol[st])
+        return
+    end
+    if v != 0 then
+        if xkind[v] == x_str then
+            string_error(v)
+            return
+        end
+        if r == 27 then
+            store_value(atom_lit("3a", 2), 27, v)
+        else
+            store_value(atom_lit("1a", 2), r, v)
+            el("3a = 1a", 7)
+        end
+    end
+    goto_line(ret_label)
+end
+
+func emit_stmt(st: word)
+    var mark_pool: word = pn
+    var mark_str: word = ns
+    var k: word = skind[st]
+    herel = sline[st]
+    herec = scol[st]
+    begin_statement(sline[st])
+    if k == s_var then
+        emit_local_var(st)
+    elif k == s_assign then
+        emit_assign(st)
+    elif k == s_call then
+        emit_call(sc[st], 0)
+    elif k == s_return then
+        emit_return(st)
+    elif k == s_if then
+        emit_if(st)
+    elif k == s_when then
+        emit_when(st)
+    elif k == s_while then
+        emit_while(st)
+    elif k == s_for then
+        emit_for(st)
+    else
+        if loop_depth == 0 then
+            mbeg()
+            if k == s_break then
+                lit("break", 5)
+            else
+                lit("continue", 8)
+            end
+            lit(" outside a loop", 15)
+            diag(sline[st], scol[st])
+        elif k == s_break then
+            goto_line(brk[loop_depth - 1])
+        else
+            goto_line(cnt[loop_depth - 1])
+        end
+    end
+    pn = mark_pool
+    ns = mark_str
+end
+
+func emit_function(f: word)
+    var mark_pool: word = pn
+    var mark_str: word = ns
+    var i: word
+    var p: word
+    var s: word
+    var t: word
+    var frame: word
+    fn = f
+    frame_used = 0
+    temp_max = 0
+    lcount = 0
+    loop_depth = 0
+    ret_label = new_label()
+    herel = dline[f]
+    herec = dcol[f]
+    tgt = 0
+    ch(10)
+    line_comment(dline[f])
+    tgt = 0
+    function_label(dname[f])
+    ch(10)
+    el("push 3f", 7)
+    el("3f = truman_top", 15)
+    ei()
+    lit("truman_top = 3f + frame_", 24)
+    nm(dname[f])
+    enl()
+    el("goto truman_top <=> truman_limit ? > TrumanOverflow : Continue", 62)
+    for i = 0 to dpcount[f] - 1 do
+        p = dparams[f] + i
+        local_names += 1
+        data_const_local(local_names, pname[p], frame_used)
+        s = local_slot()
+        yname[s] = pname[p]
+        ybase[s] = pbase[p]
+        yshape[s] = pshape[p]
+        ynum[s] = local_names
+        if pshape[p] == sh_ref then
+            frame_used += 3
+            ei()
+            lit("word[3f + ", 10)
+            sym_terry(s)
+            lit("] = 3", 5)
+            ch(row_char(i))
+            enl()
+        else
+            frame_used += trytes_of(pbase[p])
+            if pbase[p] == 1 then
+                ei()
+                lit("SHL 1", 5)
+                ch(row_char(i))
+                lit(", 8", 3)
+                enl()
+                ei()
+                lit("SHR 1", 5)
+                ch(row_char(i))
+                lit(", 8", 3)
+                enl()
+            end
+            t = local_ref(s, pbase[p])
+            ei()
+            sp(t)
+            lit(" = ", 3)
+            if pbase[p] == 27 then
+                ch('3')
+            else
+                ch('1')
+            end
+            ch(row_char(i))
+            enl()
+        end
+        if declared_here(pname[p], pline[p], pcol[p]) == 0 then
+            lcount += 1
+        end
+    end
+    emit_scoped_block(dbody[f])
+    if dresult[f] != 0 then
+        el("3a = 0", 6)
+    end
+    put_label(ret_label)
+    el("truman_top = 3f", 15)
+    el("pop 3f", 6)
+    el("return", 6)
+    frame = frame_used + temp_max
+    if frame < 3 then
+        frame = 3
+    end
+    tgt = 1
+    lit("const temps_", 12)
+    nm(dname[f])
+    lit(" = ", 3)
+    num(frame_used)
+    ch(10)
+    lit("const frame_", 12)
+    nm(dname[f])
+    lit(" = ", 3)
+    num(frame)
+    ch(10)
+    pn = mark_pool
+    ns = mark_str
+end
+
+func emit_global_var(d: word)
+    var v: word = dvar[d]
+    var init: word = vinit[v]
+    var n: word
+    var value: word = 0
+    var big: word = 0
+    var mark_big: word = btop
+    var mark_pool: word = pn
+    var mark_str: word = ns
+    var s: word
+    var b: word
+    herel = dline[d]
+    herec = dcol[d]
+    if check_array_type(v) == 0 then
+        return
+    end
+    b = ct_base
+    if ct_shape == sh_array then
+        data_size(b)
+        lit(" v_", 3)
+        nm(vname[v])
+        ch('[')
+        num(ct_count)
+        ch(']')
+        if (init != 0) or (vhas[v] == 1) then
+            n = initializer_values(v, b, ct_count)
+            if n > 0 then
+                tgt = 1
+                lit(" = ", 3)
+                sp(iv_text)
+            end
+        end
+        tgt = 1
+        ch(10)
+    else
+        if vhas[v] == 1 then
+            mbeg()
+            lit("only an array takes {...}", 25)
+            diag(vline[v], vcol[v])
+        elif (init != 0) and (xkind[init] == x_str) then
+            init_string_error(init)
+        elif init != 0 then
+            if is_const(init) == 0 then
+                if report_unknown(init) == 0 then
+                    mbeg()
+                    lit("a global initializer must be a constant", 39)
+                    xerr(init)
+                end
+            elif b == 81 then
+                big = foldb(init)
+            else
+                foldw(init, eval_width(b))
+                value = fv
+            end
+        end
+        data_size(b)
+        lit(" v_", 3)
+        nm(vname[v])
+        lit(" = ", 3)
+        if big != 0 then
+            bdec(big)
+        else
+            num(wrap_to_base(value, b))
+        end
+        ch(10)
+    end
+    btop = mark_big
+    pn = mark_pool
+    ns = mark_str
+    s = add_global(vname[v])
+    ykind[s] = y_global
+    ybase[s] = b
+    yshape[s] = ct_shape
+    ycount[s] = ct_count
+end
+
+func register_function(d: word)
+    var i: word
+    var j: word
+    var p: word
+    for i = 0 to dpcount[d] - 1 do
+        p = dparams[d] + i
+        if pshape[p] == sh_array then
+            mbeg()
+            lit("an array parameter is written ", 30)
+            data_size_msg(pbase[p])
+            lit("[]", 2)
+            diag(pline[p], pcol[p])
+        elif pbase[p] == 81 then
+            mbeg()
+            lit("a triple cannot be a parameter", 30)
+            diag(pline[p], pcol[p])
+        end
+        for j = 0 to i - 1 do
+            if pname[dparams[d] + j] == pname[p] then
+                mbeg()
+                mq(pname[p])
+                lit(" is already declared", 20)
+                diag(pline[p], pcol[p])
+            end
+        end
+    end
+    if dresult[d] == 81 then
+        mbeg()
+        lit("a function cannot return a triple", 33)
+        diag(dline[d], dcol[d])
+    end
+    if (dname[d] == n_main) and ((dpcount[d] != 0) or (dresult[d] != 0)) then
+        mbeg()
+        lit("main takes no parameters and returns no value", 45)
+        diag(dline[d], dcol[d])
+    end
+    i = add_global(dname[d])
+    ykind[i] = y_func
+    yfunc[i] = d
+end
+
+func data_size_msg(b: word)
+    if b == 81 then
+        lit("triple", 6)
+    elif b == 27 then
+        lit("word", 4)
+    else
+        lit("tryte", 5)
+    end
+end
+
+func emit_runtime()
+    tgt = 0
+    lit("\nTrumanOverflow\n    3a = 98\n    call 0\n", 39)
+    if use_print_str == 1 then
+        lit("\nTrumanPrintStr\n    3c = 3a\n    3d = 3a + 3b\nTrumanPrintStrLoop\n    goto 3c <=> 3d ? < TrumanPrintStrNext : TrumanPrintStrDone\nTrumanPrintStrNext\n    3a = [3c]\n    call 2\n    3c += 1\n    goto TrumanPrintStrLoop\nTrumanPrintStrDone\n    return\n", 241)
+    end
+    if use_read == 1 then
+        lit("\nTrumanReadChar\n    call 3\n    goto 3b <=> -1 ? == TrumanSetEof : Continue\n    return\nTrumanReadInt\n    call 4\n    goto 3b <=> -1 ? == TrumanSetEof : Continue\n    return\nTrumanSetEof\n    truman_eof = 1\n    return\n", 213)
+    end
+    if use_zero == 1 then
+        lit("\nTrumanZero\n    3b = 3a + 3b\nTrumanZeroLoop\n    goto 3a <=> 3b ? < TrumanZeroNext : TrumanZeroDone\nTrumanZeroNext\n    [3a] = 0\n    3a += 1\n    goto TrumanZeroLoop\nTrumanZeroDone\n    return\n", 189)
+    end
+    if use_copy == 1 then
+        lit("\nTrumanCopy\n    3c = 3a + 3c\nTrumanCopyLoop\n    goto 3a <=> 3c ? < TrumanCopyNext : TrumanCopyDone\nTrumanCopyNext\n    [3a] = [3b]\n    3a += 1\n    3b += 1\n    goto TrumanCopyLoop\nTrumanCopyDone\n    return\n", 204)
+    end
+    if use_print_triple == 1 then
+        lit("\nTrumanPrintTriple\n    CMPI 9a, 0\n    BRT >=, TrumanPrintTripleDigits\n    push 9a\n    3a = 45\n    call 2\n    pop 9a\n    NEG 9a\nTrumanPrintTripleDigits\n    3d = -1\n    push 3d\n    3d = 10\nTrumanPrintTripleLoop\n    MOV 9c, 9a\n    MOD 9c, 3d\n    push 3g\n    DIV 9a, 3d\n    CMPI 9a, 0\n    BRT !=, TrumanPrintTripleLoop\nTrumanPrintTripleOut\n    pop 3a\n    CMPI 3a, 0\n    BRT <, TrumanPrintTripleDone\n    3a += 48\n    call 2\n    goto TrumanPrintTripleOut\nTrumanPrintTripleDone\n    return\n", 482)
+    end
+end
+
+func generate()
+    var i: word
+    var d: word
+    var s: word
+    var main_fn: word = 0
+    tgt = 1
+    lit("const truman_limit = @truman_frames + 6561\nword truman_top = @truman_frames\ntryte truman_eof = -1\n", 98)
+    for i = 0 to progn - 1 do
+        d = prog[i]
+        dacc[d] = 1
+        if is_builtin(dname[d]) == 1 then
+            mbeg()
+            mq(dname[d])
+            lit(" is a built-in function", 23)
+            diag(dline[d], dcol[d])
+            dacc[d] = 0
+        elif nseen[dname[d]] == 1 then
+            mbeg()
+            mq(dname[d])
+            lit(" is already declared", 20)
+            diag(dline[d], dcol[d])
+            dacc[d] = 0
+        else
+            nseen[dname[d]] = 1
+        end
+    end
+    for i = 0 to progn - 1 do
+        d = prog[i]
+        if (dacc[d] == 1) and (dkind[d] == d_func) then
+            register_function(d)
+        end
+    end
+    for i = 0 to progn - 1 do
+        d = prog[i]
+        if (dkind[d] == d_func) and (dname[d] == n_main) then
+            main_fn = d
+        end
+        if dacc[d] == 1 then
+            if dkind[d] == d_const then
+                herel = dline[d]
+                herec = dcol[d]
+                s = dvalue[d]
+                fv = 0
+                if (xkind[s] == x_str) or (is_const(s) == 0) then
+                    if report_unknown(s) == 0 then
+                        mbeg()
+                        lit("a constant needs a constant expression", 38)
+                        xerr(s)
+                    end
+                    fv = 0
+                else
+                    foldw(s, 27)
+                end
+                s = add_global(dname[d])
+                ykind[s] = y_const
+                yval[s] = fv
+            elif dkind[d] == d_var then
+                emit_global_var(d)
+            end
+        end
+    end
+    if main_fn == 0 then
+        mbeg()
+        lit("a program needs func main()", 27)
+        diag(1, 1)
+    end
+    tgt = 0
+    lit("\nStart\n    gosub Fmain\n    goto End\n", 36)
+    for i = 0 to progn - 1 do
+        d = prog[i]
+        if dkind[d] == d_func then
+            s = gmap[dname[d]]
+            if (s != 0) and (ykind[s] == y_func) and (yfunc[s] == d) then
+                emit_function(d)
+            end
+        end
+    end
+    emit_runtime()
+    tgt = 1
+    lit("tryte truman_frames[6561]\n", 26)
+end
+
+func fail_io(what: tryte[], n: word)
+    print_str(inpath, inpath_n)
+    print_str(": error: ")
+    print_str(what, n)
+    print_char('\n')
+    exit(1)
+end
+
+func read_line(path: tryte[]): word
+    var n: word = 0
+    var c: word = read_char()
+    while (c != 10) and (eof() == false) do
+        if n >= 1024 then
+            exit(2)
+        end
+        path[n] = c
+        n += 1
+        c = read_char()
+    end
+    return n
+end
+
+func read_source()
+    var h: word = open(inpath, inpath_n, 0)
+    var got: word
+    var i: word
+    if h < 0 then
+        fail_io("cannot open the source", 22)
+    end
+    while true do
+        got = read(h, rbuf, 2187)
+        if got < 0 then
+            fail_io("cannot read the source", 22)
+        end
+        if got == 0 then
+            break
+        end
+        if srcn + got >= srccap - 8 then
+            too_big()
+        end
+        for i = 0 to got - 1 do
+            src[srcn + i] = rbuf[i]
+        end
+        srcn += got
+    end
+    close(h)
+    nlines = 1
+    lstart[1] = 0
+    for i = 0 to srcn - 1 do
+        if src[i] == 10 then
+            nlines += 1
+            if nlines >= lcap then
+                too_big()
+            end
+            lstart[nlines] = i + 1
+        end
+    end
+end
+
+func write_output()
+    var h: word = open(outpath, outpath_n, 1)
+    if h < 0 then
+        fail_io("cannot write the output", 23)
+    end
+    if write(h, dat, dn) != dn then
+        fail_io("cannot write the output", 23)
+    end
+    if write(h, code, cn) != cn then
+        fail_io("cannot write the output", 23)
+    end
+    close(h)
+end
+
+func main()
+    init_chars()
+    init_ops()
+    init_names()
+    inpath_n = read_line(inpath)
+    outpath_n = read_line(outpath)
+    if (inpath_n == 0) or (outpath_n == 0) then
+        print_str("usage: input path and output path on separate lines of standard input\n")
+        exit(2)
+    end
+    read_source()
+    xn = 1
+    xkind[1] = x_num
+    parse_program()
+    generate()
+    finish()
+    write_output()
+end

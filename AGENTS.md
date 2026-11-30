@@ -66,40 +66,79 @@ on every push, against the `v1` heads of TAYLOR and TERRYC checked out side by s
 ## Bootstrapping
 
 Stage 0 is the native TERRYC and TRUMAN. Stage 1 is `bootstrap/terry.tru`, a TERRY assembler written in
-TRUMAN. Stage 0 compiles it, and the resulting `.ter` runs on TAYLOR with file host calls:
+TRUMAN. Stage 2 is `bootstrap/truman.tru`, a TRUMAN compiler written in TRUMAN that emits TERRY. Stage 0
+compiles both, and the resulting `.ter` programs run on TAYLOR with file host calls:
 
 ```sh
-build/truman bootstrap/terry.tru --emit-terry stage1.try -o stage1.ter
-printf 'stage1.try\nstage1b.ter\n' | ../taylor/build/taylor run stage1.ter --allow-files --budget 4000000000
-cmp stage1.ter stage1b.ter
+build/truman bootstrap/terry.tru -o stage1.ter
+build/truman bootstrap/truman.tru --emit-terry stage2.try -o stage2.ter
+printf 'bootstrap/truman.tru\nstage2b.try\n' | ../taylor/build/taylor run stage2.ter --allow-files --budget 4000000000
+printf 'stage2b.try\nstage2b.ter\n' | ../taylor/build/taylor run stage1.ter --allow-files --budget 4000000000
+cmp stage2.try stage2b.try && cmp stage2.ter stage2b.ter
 ```
 
-Standard input holds two lines: the `.try` path to read and the `.ter` path to write. Errors print as
-`file:line:column: error: message` with exit status `1`; the first error stops the run and nothing is
-written. Exit status `2` means the paths were missing.
+Both stages read two lines from standard input: the source path and the output path. Errors print as
+`file:line:column: error: message` with exit status `1`, and nothing is written. Exit status `2` means the
+paths were missing.
 
-Whatever stage 1 accepts it assembles exactly as TERRYC does (lowering, relaxation, data layout, symbols,
-source map, CRC). It rejects as "outside the TERRY subset" any number or constant value that needs more than
-27 trits (TERRYC computes those with big integers), monadic `%|`, `%/` and `%-` folded at triple width,
-names longer than 62 characters and statements starting past column 9000. Expressions nested deeper than
-64 levels (40 for parentheses, prefix operators and quaternary outcomes) are rejected because TRUMAN's frame
-stack is fixed. Its capacities (symbols, items, labels, data) are fixed array sizes in `terry.tru`; exceeding
-one is an error, never a different program.
+Stage 1 stops at its first error. Whatever it accepts it assembles exactly as TERRYC does (lowering,
+relaxation, data layout, symbols, source map, CRC). It rejects as "outside the TERRY subset" any number or
+constant value that needs more than 27 trits (TERRYC computes those with big integers), monadic `%|`, `%/`
+and `%-` folded at triple width, names longer than 62 characters and statements starting past column 9000.
+Expressions nested deeper than 64 levels (40 for parentheses, prefix operators and quaternary outcomes) are
+rejected because TRUMAN's frame stack is fixed. Like TERRYC, it rejects a program that does not fit in
+14,348,907 trytes. Its capacities (symbols, items, labels, data) are fixed array sizes in `terry.tru`;
+exceeding one is an error, never a different program.
 
-`sh bootstrap/fixed_point.sh` runs the whole check from clean: it builds stage 1, has it assemble its own
-TERRY and compares the result with stage 0's `.ter`. Then it compares stage 1 with stage 0 on the TERRY that
-truman emits for every program in `tests/programs/`, and on `bootstrap/stress.try` (hand-written TERRY
-covering instruction statements, `store`/`load`, multi-line quaternaries, triples, data forms and BR3 stubs)
-against the TERRYC command that truman's build produces. `triples.tru` (an 81-trit literal) and a
-generated 200-term sum must be rejected without writing output. It prints instruction counts and wall time.
-It needs `build/truman`, `build/_deps/terryc-build/terryc` and `../taylor/build/taylor` (or `TRUMAN=`,
-`TERRYC=` and `TAYLOR=`); `JOBS=` sets the parallelism. CI runs it on every push.
+Stage 2 is a port of `src/` (lexer, parser with its error recovery, generator) and emits the same TERRY as
+`truman --emit-terry`, byte for byte. It keeps going after an error, as stage 0 does, and reports only the
+first diagnostic in stage 0's order (line, column, message). Constants wider than a word (literals up to
+162 trits, triple-width folding) are balanced-trit arrays, so the whole language is covered. Because the
+frame stack is fixed it rejects, with "the program is nested deeper than this compiler supports",
+expression trees deeper than 40 levels (a call counts as a level), more than 16 nested parentheses, calls,
+indexes and prefix operators, and blocks nested more than 16 deep (`max_expr_depth`, `max_parse_depth` and
+`max_block_depth` in `truman.tru`). The worst program at all three limits needs between 2,800 and 2,950 of
+the 6,561 trytes, so the limits keep at least twice that in reserve. A limit or capacity error stops
+stage 2 at once: it reports the earliest diagnostic found so far, which may then differ from stage 0's
+first. Its capacities (source size, lines, names, nodes,
+statements, output size) are fixed array sizes in `truman.tru`, about four times what compiling itself
+needs; exceeding one is "the program exceeds a capacity of this compiler". It does not assemble its
+output, so it cannot report an internal error from TERRYC's assembler as stage 0 would.
 
-The self-assembly is about 213 million TAYLOR instructions and takes about 5 minutes. TAYLOR's `ST` and
-`PUSH` cost about 20 `ADD`s and its tritwise instructions about 1,000, so `terry.tru` computes its CRC with
-byte tables and keeps `and`, `or` and `xor` out of hot paths (it writes conditions as sums of comparisons).
-A TRUMAN assignment to a `tryte` array element evaluates at tryte width, so wide intermediate values go
-through a `word` variable first.
+`sh bootstrap/fixed_point.sh` runs every check from clean:
+
+- Stage 1 assembles its own TERRY and stage 2 compiles its own source, in parallel; each output must be
+  byte-identical to stage 0's.
+- Stage 1 assembles the TERRY that stage 2 produced for itself; the `.ter` must be byte-identical to stage
+  0's, so the whole chain reproduces itself on TAYLOR.
+- Stage 1 against stage 0 on the TERRY that truman emits for every program in `tests/programs/`, and on
+  `bootstrap/stress.try` (hand-written TERRY covering instruction statements, `store`/`load`, multi-line
+  quaternaries, triples with register and constant right operands, `<=>` against a wider register, data
+  forms and BR3 stubs) against the TERRYC command that truman's build
+  produces. `triples.tru` (an 81-trit literal) and a generated 200-term sum must be rejected without
+  writing output.
+- Stage 2 against stage 0 on every program in `tests/programs/` and on `bootstrap/terry.tru` (identical
+  TERRY), on every program in `tests/diagnostics/` (the same first diagnostic, exit status `1`, nothing
+  written), and on a generated 200-term sum and `bootstrap/limits.py`'s programs one past each nesting
+  limit (rejected without output).
+- A stage 2 whose frame stack is cut to half (3,280 trytes, by editing `truman_limit` in its TERRY) against
+  stage 0 on `bootstrap/limits.py`'s worst cases, which sit exactly at all three nesting limits inside the
+  deepest blocks (nested calls, call chains, built-in calls, parentheses, indexes, prefix operators, `not`,
+  conditions, triples, triple constants, compound assignment). They must compile to identical TERRY, which
+  shows the limits keep the frame stack at most half full.
+
+It prints instruction counts and wall time. It needs `build/truman`, `build/_deps/terryc-build/terryc` and
+`../taylor/build/taylor` (or `TRUMAN=`, `TERRYC=` and `TAYLOR=`); `JOBS=` sets the parallelism. CI runs it
+on every push.
+
+Stage 1 assembling itself is about 217 million TAYLOR instructions, stage 2 compiling itself about 157
+million, and stage 1 assembling stage 2 about 336 million; the whole script takes about 4 minutes with
+`JOBS=4` on an M4.
+
+Writing TRUMAN for the bootstrap: an assignment to a `tryte` array element evaluates at tryte width, so wide
+intermediate values go through a `word` variable first. `and` and `or` evaluate both operands, so guard an
+array index with a nested `if`. Keep recursive functions' locals few: every frame comes out of the 6,561
+trytes of frame stack.
 
 ## Branching
 
