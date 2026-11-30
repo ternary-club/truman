@@ -2,7 +2,7 @@ name: build
 
 on:
   push:
-    branches: [v1]
+    branches: [main]
     tags: ['v*']
   pull_request:
 
@@ -20,16 +20,16 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: ternary-club/taylor
-          ref: v1
+          ref: v1.0.0
           path: taylor
       - uses: actions/checkout@v4
         with:
           repository: ternary-club/terryc
-          ref: v1
+          ref: v1.0.0
           path: terryc
       - name: Build TAYLOR
         run: cmake -S taylor -B taylor/build -DCMAKE_BUILD_TYPE=Release && cmake --build taylor/build
-      - name: Build TRUMAN against the v1 heads of TAYLOR and TERRYC
+      - name: Build TRUMAN against the v1.0.0 tags of TAYLOR and TERRYC
         run: |
           cmake -S truman -B truman/build -DCMAKE_BUILD_TYPE=Release -DTRUMAN_WARNINGS_AS_ERRORS=ON \
             -DFETCHCONTENT_SOURCE_DIR_TAYLOR=$PWD/taylor -DFETCHCONTENT_SOURCE_DIR_TERRYC=$PWD/terryc
@@ -53,12 +53,12 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: ternary-club/taylor
-          ref: v1
+          ref: v1.0.0
           path: taylor
       - uses: actions/checkout@v4
         with:
           repository: ternary-club/terryc
-          ref: v1
+          ref: v1.0.0
           path: terryc
       - name: Build TAYLOR
         run: cmake -S taylor -B taylor/build -DCMAKE_BUILD_TYPE=Release && cmake --build taylor/build

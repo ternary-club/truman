@@ -30,7 +30,7 @@ Expression semantics are TERRY's and are checked by TERRYC's property tests.
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build
 ```
 
-CMake fetches TAYLOR's and TERRYC's `v1` branches. To build against local checkouts:
+CMake fetches TAYLOR's and TERRYC's `v1.0.0` tags. To build against local checkouts:
 
 ```sh
 cmake -S . -B build -DFETCHCONTENT_SOURCE_DIR_TAYLOR=$PWD/../taylor -DFETCHCONTENT_SOURCE_DIR_TERRYC=$PWD/../terryc
@@ -61,7 +61,7 @@ Program expectation keys follow TAYLOR's `conformance/README.md`: `stop`, `stdou
 (default 1,000,000). `"files": true` runs the program with `--allow-files` in a fresh directory.
 
 CI runs model checks when `spec/` changes and builds and runs both corpora and the bootstrap fixed point
-on every push, against the `v1` heads of TAYLOR and TERRYC checked out side by side.
+on every push, against the `v1.0.0` tags of TAYLOR and TERRYC checked out side by side.
 
 ## Bootstrapping
 
@@ -140,10 +140,13 @@ intermediate values go through a `word` variable first. `and` and `or` evaluate 
 array index with a nested `if`. Keep recursive functions' locals few: every frame comes out of the 6,561
 trytes of frame stack.
 
-## Branching
+## Branching and releases
 
-All v1 work lives on the `v1` branch. Nothing merges into `main` until every Ternary Club repository's
-v1 work is done. Releases, image publishing and deploys happen only after that joint merge.
+`main` is the released line. Changes land through a branch and a pull request, and CI runs on pull
+requests and on `main`. A release is a `vX.Y.Z` tag on `main`. Sibling Ternary Club repositories are
+consumed at their release tags (currently `v1.0.0`).
+Pushing a tag builds the `truman` binaries for Linux (x86-64) and macOS (arm64) and publishes them as a
+GitHub release.
 
 ## Repository rules
 
