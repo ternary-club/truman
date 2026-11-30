@@ -1,0 +1,7 @@
+# error: 5:25 the step must be a nonzero constant
+func main()
+    var i: word
+    var s: word = 2
+    for i = 0 to 9 step s do
+    end
+end

@@ -1,0 +1,6 @@
+# error: 3:12 expected 'then'
+func main()
+    if true
+        print(1)
+    end
+end

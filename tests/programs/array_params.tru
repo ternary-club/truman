@@ -1,0 +1,49 @@
+var data: word[5] = {5, 3, 8, 1, 9}
+
+func sum(a: word[], n: word): word
+    var s: word = 0
+    var i: word
+    for i = 0 to n - 1 do
+        s += a[i]
+    end
+    return s
+end
+
+func fill(a: word[], n: word, v: word)
+    var i: word
+    for i = 0 to n - 1 do
+        a[i] = v + i
+    end
+end
+
+func pass_on(a: word[], n: word): word
+    return sum(a, n)
+end
+
+func count_char(s: tryte[], n: word, c: tryte): word
+    var k: word = 0
+    var i: word
+    for i = 0 to n - 1 do
+        if s[i] == c then
+            k += 1
+        end
+    end
+    return k
+end
+
+func main()
+    var local: word[3]
+    print(sum(data, len(data)))
+    print_char(' ')
+    fill(local, 3, 100)
+    print(local[0] + local[1] + local[2])
+    print_char(' ')
+    print(pass_on(local, 2))
+    print_char(' ')
+    fill(data, 2, -1)
+    print(data[0])
+    print(data[1])
+    print_char(' ')
+    print(count_char("banana", 6, 'a'))
+    print_char('\n')
+end

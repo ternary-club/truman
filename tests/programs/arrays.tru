@@ -1,0 +1,37 @@
+const size = 4
+var table: word[size] = {10, 20, 30}
+var flags: trit[3] = {1, 0, 5}
+var zeros: tryte[2]
+
+func fresh(add: word): word
+    var local: word[3] = {1, 2}
+    var plain: tryte[2]
+    local[2] = local[2] + add
+    plain[1] += add
+    return local[0] + local[1] + local[2] + plain[0] + plain[1]
+end
+
+func main()
+    var i: word
+    var total: word = 0
+    for i = 0 to len(table) - 1 do
+        total += table[i]
+    end
+    print(total)
+    print_char(' ')
+    table[3] = table[0] * 2
+    print(table[3])
+    print_char(' ')
+    print(flags[0])
+    print(flags[1])
+    print(flags[2])
+    print_char(' ')
+    print(zeros[0] + zeros[1])
+    print_char(' ')
+    print(fresh(5))
+    print_char(' ')
+    print(fresh(5))
+    print_char(' ')
+    print(len(flags))
+    print_char('\n')
+end

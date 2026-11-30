@@ -1,0 +1,5 @@
+# error: 2:6 'print' is a built-in function
+func print(x: word)
+end
+func main()
+end

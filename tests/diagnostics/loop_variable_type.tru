@@ -1,0 +1,6 @@
+# error: 4:9 the loop variable must be a word variable
+func main()
+    var i: tryte
+    for i = 0 to 9 do
+    end
+end

@@ -1,0 +1,4 @@
+# error: 3:11 a string can only initialize or be passed as a tryte array
+func main()
+    print("no")
+end

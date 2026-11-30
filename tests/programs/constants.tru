@@ -1,0 +1,24 @@
+const base = 0t100
+const twice = base * 2
+const mask = 0bN0N & 0b111
+const huge = 3812798742493 + 1
+const truth = 3 > 2
+var cells: tryte[twice]
+
+func main()
+    print(base)
+    print_char(' ')
+    print(twice)
+    print_char(' ')
+    print(len(cells))
+    print_char(' ')
+    print(mask)
+    print_char(' ')
+    print(huge)
+    print_char(' ')
+    print(truth)
+    print_char(' ')
+    var t: tryte = twice * 1000
+    print(t)
+    print_char('\n')
+end

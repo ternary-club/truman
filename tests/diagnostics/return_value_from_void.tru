@@ -1,0 +1,4 @@
+# error: 3:12 main returns no value
+func main()
+    return 1
+end

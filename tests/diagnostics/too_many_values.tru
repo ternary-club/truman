@@ -1,0 +1,4 @@
+# error: 2:25 more initial values than elements
+var a: word[2] = {1, 2, 3}
+func main()
+end

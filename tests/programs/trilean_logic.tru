@@ -1,0 +1,36 @@
+func show(x: trit)
+    when x is
+    false: print_char('F')
+    unknown: print_char('U')
+    true: print_char('T')
+    end
+end
+
+func main()
+    var a: trit
+    var b: trit
+    var i: word
+    var j: word
+    for i = -1 to 1 do
+        a = i
+        for j = -1 to 1 do
+            b = j
+            show(a and b)
+            show(a or b)
+            show(a xor b)
+            print_char(' ')
+        end
+        show(not a)
+        print_char('\n')
+    end
+    show(1 < 2)
+    show(2 < 1)
+    show(3 == 3)
+    show(3 != 3)
+    show(-5 <= -5)
+    show(-5 >= 0)
+    show(4 > -4)
+    show(not (1 < 2) or unknown)
+    show(true and not false)
+    print_char('\n')
+end

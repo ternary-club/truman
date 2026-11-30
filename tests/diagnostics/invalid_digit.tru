@@ -1,0 +1,4 @@
+# error: 2:11 invalid digit in number literal
+const k = 0t123
+func main()
+end

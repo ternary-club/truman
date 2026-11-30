@@ -1,0 +1,27 @@
+func main()
+    var i: word = 0
+    var total: word = 0
+    while i < 20 do
+        i += 1
+        if i % 2 == 0 then
+            continue
+        end
+        if i > 9 then
+            break
+        end
+        total += i
+    end
+    print(total)
+    print_char(' ')
+    print(i)
+    print_char('\n')
+    while unknown do
+        print_char('!')
+    end
+    var n: word = 3
+    while n do
+        print(n)
+        n -= 1
+    end
+    print_char('\n')
+end

@@ -1,0 +1,4 @@
+# error: 2:7 names are lowercase
+const LIMIT = 1
+func main()
+end

@@ -1,0 +1,4 @@
+# error: 3:5 expected a statement
+func main()
+    1 + 2
+end

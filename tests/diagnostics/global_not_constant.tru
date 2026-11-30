@@ -1,0 +1,4 @@
+# error: 2:18 a global initializer must be a constant
+var seed: word = read_int()
+func main()
+end

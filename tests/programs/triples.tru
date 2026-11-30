@@ -1,0 +1,40 @@
+var g: triple = 100000000000000000000
+
+func show(t: word)
+    print(t)
+    print_char(' ')
+end
+
+func main()
+    var a: triple = 3812798742493
+    var b: triple
+    b = a * 2 + 1
+    print(b)
+    print_char(' ')
+    print(g - a)
+    print_char(' ')
+    b = -g
+    print(b)
+    print_char(' ')
+    b = 0
+    print(b)
+    print_char(' ')
+    if g > a then
+        print_char('>')
+    end
+    when a - g is
+    less: print_char('L')
+    equal: print_char('E')
+    greater: print_char('G')
+    end
+    if b == 0 then
+        print_char('Z')
+    end
+    print_char(' ')
+    show(a + 1)
+    var w: word = g
+    show(w)
+    show(a <=> g)
+    show(g <=> g)
+    print_char('\n')
+end

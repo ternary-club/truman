@@ -1,0 +1,4 @@
+# error: 2:7 a name may have at most 48 characters
+const aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa = 1
+func main()
+end

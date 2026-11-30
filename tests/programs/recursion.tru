@@ -1,0 +1,38 @@
+func factorial(n: word): word
+    if n <= 1 then
+        return 1
+    end
+    return n * factorial(n - 1)
+end
+
+func fibonacci(n: word): word
+    if n < 2 then
+        return n
+    end
+    return fibonacci(n - 1) + fibonacci(n - 2)
+end
+
+func even(n: word): trit
+    if n == 0 then
+        return true
+    end
+    return odd(n - 1)
+end
+
+func odd(n: word): trit
+    if n == 0 then
+        return false
+    end
+    return even(n - 1)
+end
+
+func main()
+    print(factorial(12))
+    print_char(' ')
+    print(fibonacci(15))
+    print_char(' ')
+    print(even(10))
+    print(odd(7))
+    print(even(7))
+    print_char('\n')
+end

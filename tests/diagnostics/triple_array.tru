@@ -1,0 +1,4 @@
+# error: 2:5 an array cannot hold triples
+var t: triple[3]
+func main()
+end

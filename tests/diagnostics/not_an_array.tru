@@ -1,0 +1,5 @@
+# error: 4:11 'a' is not an array
+var a: word
+func main()
+    print(a[0])
+end

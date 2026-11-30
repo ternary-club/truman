@@ -1,0 +1,40 @@
+name: spec
+
+on:
+  push:
+    branches: [v1]
+    paths: [spec/**, .github/workflows/spec.yml]
+  pull_request:
+    paths: [spec/**, .github/workflows/spec.yml]
+
+jobs:
+  model:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: truman
+      - uses: actions/checkout@v4
+        with:
+          repository: ternary-club/taylor
+          ref: v1
+          path: taylor
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install -g @informalsystems/quint@0.35.0
+      - working-directory: truman
+        run: quint typecheck spec/truman.qnt && quint typecheck spec/truman_test.qnt
+      - working-directory: truman
+        run: quint test spec/truman_test.qnt
+      - name: Invariants over random call sequences
+        working-directory: truman
+        run: quint run spec/truman.qnt --invariant invariants --max-samples 10000 --max-steps 30
+      - name: Every outcome is reachable
+        working-directory: truman
+        run: |
+          for w in witnessNoOverflow witnessNoDeepRecursion witnessNoReturn; do
+            if quint run spec/truman.qnt --invariant "$w" --max-samples 10000 --max-steps 30 >/dev/null; then
+              echo "$w was never violated: outcome unreachable"; exit 1
+            fi
+          done

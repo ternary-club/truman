@@ -1,0 +1,5 @@
+# error: 2:8 a triple cannot be a parameter
+func f(t: triple)
+end
+func main()
+end

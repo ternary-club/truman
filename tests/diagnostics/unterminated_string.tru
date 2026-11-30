@@ -1,0 +1,4 @@
+# error: 3:15 unterminated string
+func main()
+    print_str("open)
+end

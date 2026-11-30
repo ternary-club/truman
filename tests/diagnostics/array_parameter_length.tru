@@ -1,0 +1,5 @@
+# error: 2:8 an array parameter is written word[]
+func f(a: word[3])
+end
+func main()
+end

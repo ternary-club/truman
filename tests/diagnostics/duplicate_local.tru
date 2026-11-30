@@ -1,0 +1,5 @@
+# error: 4:9 'x' is already declared
+func main()
+    var x: word
+    var x: tryte
+end

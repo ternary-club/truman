@@ -1,0 +1,4 @@
+# error: 3:19 a string initializes a tryte array
+func main()
+    var x: word = "no"
+end

@@ -1,0 +1,5 @@
+# error: 4:11 a triple supports only +, -, *, comparisons and print
+var t: triple
+func main()
+    t = t / 2
+end

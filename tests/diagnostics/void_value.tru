@@ -1,0 +1,6 @@
+# error: 5:19 'act' does not return a value
+func act()
+end
+func main()
+    var x: word = act()
+end

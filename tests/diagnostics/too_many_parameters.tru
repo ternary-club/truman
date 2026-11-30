@@ -1,0 +1,5 @@
+# error: 2:44 a function takes at most 4 parameters
+func f(a: word, b: word, c: word, d: word, e: word)
+end
+func main()
+end

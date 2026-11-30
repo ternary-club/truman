@@ -1,0 +1,7 @@
+# error: 6:11 add takes 2 arguments
+func add(a: word, b: word): word
+    return a + b
+end
+func main()
+    print(add(1))
+end

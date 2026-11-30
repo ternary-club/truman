@@ -1,0 +1,40 @@
+var limit: word = 3
+
+func bound(): word
+    print_char('b')
+    return limit
+end
+
+func main()
+    var i: word
+    for i = 1 to 5 do
+        print(i)
+    end
+    print_char(' ')
+    print(i)
+    print_char('\n')
+    for i = 10 to -2 step -4 do
+        print(i)
+        print_char(' ')
+    end
+    print_char('\n')
+    for i = 1 to bound() do
+        limit = 100
+        print(i)
+    end
+    print_char('\n')
+    for i = 5 to 1 do
+        print_char('x')
+    end
+    for i = 0 to 20 step 3 do
+        if i == 9 then
+            continue
+        end
+        if i == 15 then
+            break
+        end
+        print(i)
+        print_char(' ')
+    end
+    print_char('\n')
+end

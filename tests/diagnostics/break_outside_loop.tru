@@ -1,0 +1,4 @@
+# error: 3:5 break outside a loop
+func main()
+    break
+end

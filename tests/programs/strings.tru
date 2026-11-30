@@ -1,0 +1,17 @@
+var name: tryte[6] = "TRUMAN"
+var quote: tryte[8] = "say \"hi\""
+
+func main()
+    print_str(name)
+    print_char('\n')
+    print_str(name, 3)
+    print_char('\n')
+    print_str(quote)
+    print_char('\n')
+    print_str("tab\there\\\n")
+    name[0] = 't'
+    print_str(name, 1)
+    print_char('é')
+    print_char('\n')
+    print_str("ternário\n")
+end

@@ -1,0 +1,6 @@
+# error: 3:16 the length of an array parameter is not known
+func f(a: word[]): word
+    return len(a)
+end
+func main()
+end

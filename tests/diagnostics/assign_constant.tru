@@ -1,0 +1,5 @@
+# error: 4:5 a constant cannot be assigned to
+const limit = 10
+func main()
+    limit = 3
+end

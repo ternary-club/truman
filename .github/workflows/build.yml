@@ -1,0 +1,66 @@
+name: build
+
+on:
+  push:
+    branches: [v1]
+  pull_request:
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: truman
+      - uses: actions/checkout@v4
+        with:
+          repository: ternary-club/taylor
+          ref: v1
+          path: taylor
+      - uses: actions/checkout@v4
+        with:
+          repository: ternary-club/terryc
+          ref: v1
+          path: terryc
+      - name: Build TAYLOR
+        run: cmake -S taylor -B taylor/build -DCMAKE_BUILD_TYPE=Release && cmake --build taylor/build
+      - name: Build TRUMAN against the v1 heads of TAYLOR and TERRYC
+        run: |
+          cmake -S truman -B truman/build -DCMAKE_BUILD_TYPE=Release -DTRUMAN_WARNINGS_AS_ERRORS=ON \
+            -DFETCHCONTENT_SOURCE_DIR_TAYLOR=$PWD/taylor -DFETCHCONTENT_SOURCE_DIR_TERRYC=$PWD/terryc
+          cmake --build truman/build
+      - name: Programs on TAYLOR
+        run: python3 truman/tests/programs_test.py
+      - name: Diagnostics
+        run: python3 truman/tests/diagnostics_test.py
+
+  bootstrap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: truman
+      - uses: actions/checkout@v4
+        with:
+          repository: ternary-club/taylor
+          ref: v1
+          path: taylor
+      - uses: actions/checkout@v4
+        with:
+          repository: ternary-club/terryc
+          ref: v1
+          path: terryc
+      - name: Build TAYLOR
+        run: cmake -S taylor -B taylor/build -DCMAKE_BUILD_TYPE=Release && cmake --build taylor/build
+      - name: Build TRUMAN
+        run: |
+          cmake -S truman -B truman/build -DCMAKE_BUILD_TYPE=Release \
+            -DFETCHCONTENT_SOURCE_DIR_TAYLOR=$PWD/taylor -DFETCHCONTENT_SOURCE_DIR_TERRYC=$PWD/terryc
+          cmake --build truman/build
+      - name: Stage 1 fixed point
+        run: JOBS=4 sh truman/bootstrap/fixed_point.sh

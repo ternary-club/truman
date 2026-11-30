@@ -1,0 +1,5 @@
+# error: 4:11 'a' is an array; index it
+var a: word[3]
+func main()
+    print(a)
+end

@@ -1,0 +1,4 @@
+# error: 3:17 unknown name 'nope'
+func main()
+    print('é' + nope)
+end

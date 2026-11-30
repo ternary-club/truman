@@ -1,0 +1,44 @@
+var t: trit
+var b: tryte
+var w: word
+var big: triple
+
+func line(x: word)
+    print(x)
+    print_char('\n')
+end
+
+func main()
+    w = 2 + 3 * 4
+    line(w)
+    line((2 + 3) * 4)
+    line(7 / 2)
+    line(-7 / 2)
+    line(7 % -2)
+    line(-7 % 2)
+    b = 9841
+    b += 1
+    line(b)
+    b = 20000
+    line(b)
+    t = 1
+    t += 1
+    line(t)
+    t = 5
+    line(t)
+    w = 3812798742493
+    w += 1
+    line(w)
+    line(0t210 + 0bN10 + 0h10 + 'A')
+    big = 3812798742493
+    big = big * big
+    print(big)
+    print_char('\n')
+    big = 0 - big + 1
+    print(big)
+    print_char('\n')
+    print(big < 0)
+    print_char('\n')
+    print_trits(42)
+    print_char('\n')
+end

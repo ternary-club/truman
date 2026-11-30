@@ -1,0 +1,4 @@
+# error: 3:15 expected an expression
+func main()
+    print(1 + )
+end

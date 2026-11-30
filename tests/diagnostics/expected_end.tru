@@ -1,0 +1,3 @@
+# error: 4:1 expected 'end'
+func main()
+    print(1)

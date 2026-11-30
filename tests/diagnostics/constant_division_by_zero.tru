@@ -1,0 +1,4 @@
+# error: 2:13 division by zero in a constant
+const k = 4 / 0
+func main()
+end

@@ -1,0 +1,7 @@
+# error: 5:5 this arm is already given
+func main()
+    when 1 is
+    less: print(1)
+    less: print(2)
+    end
+end

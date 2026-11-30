@@ -1,0 +1,10 @@
+func stop(code: word)
+    print_str("stopping\n")
+    exit(code)
+    print_str("not reached\n")
+end
+
+func main()
+    stop(42)
+    print_str("not reached\n")
+end

@@ -1,0 +1,12 @@
+var depth: word
+
+func dive(n: word): word
+    depth = n
+    return dive(n + 1) + 1
+end
+
+func main()
+    print_str("start\n")
+    print(dive(0))
+    print_str("never\n")
+end

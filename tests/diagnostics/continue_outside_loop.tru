@@ -1,0 +1,6 @@
+# error: 4:9 continue outside a loop
+func main()
+    if true then
+        continue
+    end
+end

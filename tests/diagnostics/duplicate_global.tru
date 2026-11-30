@@ -1,0 +1,6 @@
+# error: 3:6 'x' is already declared
+var x: word
+func x()
+end
+func main()
+end

@@ -1,0 +1,3584 @@
+const maxw = 3812798742493
+const max26 = 1270932914164
+const hsize = 32768
+const symcap = 24000
+const poolcap = 240000
+const ncap = 60000
+const qcap = 600
+const dcap = 16000
+const vcap = 4000
+const lpcap = 40000
+const spcap = 60000
+const icap = 90000
+const bcap = 20000
+const labcap = 40000
+const rcap = 60000
+const obcap = 2187
+const inbcap = 2187
+
+const k_eof = 0
+const k_nl = 1
+const k_label = 2
+const k_name = 3
+const k_reg = 4
+const k_num = 5
+const k_str = 6
+const k_op = 7
+const k_punct = 8
+const k_mnem = 9
+
+const e_num = 1
+const e_name = 2
+const e_reg = 3
+const e_index = 4
+const e_mem = 5
+const e_addr = 6
+const e_unary = 7
+const e_binary = 8
+const e_quat = 9
+
+const o_cmp = 1
+const o_eq = 29
+const o_plus = 39
+const o_minus = 40
+const o_times = 41
+const o_div = 42
+const o_mod = 43
+const o_and = 44
+const o_or = 45
+const o_xor = 46
+const o_nand = 15
+const o_nor = 16
+const o_any = 17
+const o_cons = 18
+const o_sum = 19
+const o_tilde = 47
+const o_inc = 20
+const o_dec = 21
+const o_ist = 22
+const o_isu = 23
+const o_isf = 24
+const o_clu = 25
+const o_cld = 26
+const o_assign = 50
+const o_colon = 51
+const o_quest = 52
+
+const op_halt = 2
+const op_sys = 3
+const op_jmp = 4
+const op_jsr = 5
+const op_ret = 6
+const op_br3 = 9
+const op_ld = 10
+const op_st = 11
+const op_ldi = 12
+const op_mov = 13
+const op_push = 14
+const op_pop = 15
+const op_add = 16
+const op_sub = 18
+const op_mul = 20
+const op_neg = 23
+const op_cmp = 27
+
+const r_h3 = 30
+const r_i3 = 31
+
+var inpath: tryte[1024]
+var inpath_n: word
+var outpath: tryte[1024]
+var outpath_n: word
+
+var inb: tryte[2200]
+var rbuf: tryte[inbcap]
+var inh: word
+var inn: word
+var ip: word
+var ilim: word
+var ieof: word
+var line: word = 1
+var col: word = 1
+var gk: word
+var gr: word
+var ccls: tryte[256]
+var hept: tryte[256]
+
+var nbuf: tryte[64]
+var nbn: word
+var nh: word
+
+var htab: word[hsize]
+var sstart: word[symcap]
+var slen: tryte[symcap]
+var sinfo: tryte[symcap]
+var sdecl: word[symcap]
+var slab: word[symcap]
+var npool: tryte[poolcap]
+var ptop: word
+var nsym: word
+var sym_cont: word
+var sym_endl: word
+
+var mnop: tryte[64]
+var mnfmt: tryte[64]
+var mnrel: tryte[64]
+var nmn: word
+
+var opc2: tryte[64]
+var opc3: tryte[64]
+var oplen: tryte[64]
+var opnext: tryte[64]
+var ophead: tryte[128]
+var optail: tryte[128]
+var oprec: tryte[64]
+var opre: tryte[64]
+var ucode: tryte[64]
+var obase: tryte[64]
+var ologic: tryte[64]
+var ocode: tryte[64]
+var osign: tryte[64]
+var orel: tryte[64]
+var oasg: tryte[64]
+
+var lk: word
+var lv: word
+var ll: word
+var lc: word
+var ls: word
+var lsn: word
+var afternl: word
+var tk: word
+var tv: word
+var tl: word
+var tc: word
+var ts: word
+var tsn: word
+var qk: word
+var qv: word
+var ql: word
+var qc: word
+var qs: word
+var qsn: word
+var haspk: word
+var spool: word[spcap]
+var stop: word
+
+var nkind: tryte[ncap]
+var nop: tryte[ncap]
+var na: word[ncap]
+var nb: word[ncap]
+var nval: word[ncap]
+var ntop: word = 1
+var qmask: tryte[qcap]
+var qval: word[qcap]
+var qlab: word[qcap]
+var qtop: word
+
+var dsym: word[dcap]
+var dkind: tryte[dcap]
+var dval: word[dcap]
+var ndecl: word
+var vdecl: word[vcap]
+var vcount: word[vcap]
+var vcexpr: word[vcap]
+var vninit: word[vcap]
+var vinit: word[vcap]
+var vstr: tryte[vcap]
+var vaddr: word[vcap]
+var nvar: word
+var lpool: word[lpcap]
+var lptop: word
+
+var ibase: word[icap]
+var ikind: tryte[icap]
+var ival: word[icap]
+var ni: word
+var bl: word[60000]
+var bst: tryte[bcap]
+var bsl: tryte[60000]
+var nb3: word
+var laddr: word[labcap]
+var lplaced: tryte[labcap]
+var plab: word[labcap]
+var pitem: word[labcap]
+var npl: word
+var nlab: word
+var defl: word[labcap]
+var defs: word[labcap]
+var ndef: word
+var halt_label: word
+var rcnt: tryte[rcap]
+var rline: word[rcap]
+var rcol: tryte[rcap]
+var nrun: word
+var curl: word = -1
+var curc: word = -1
+
+var gl: word
+var gc: word
+var phase: word
+var internal: word
+var retain: word
+var layout_ready: word
+var code_end: word
+var data_end: word
+
+var ob: tryte[obcap]
+var fives: tryte[obcap]
+var obn: word
+var oh: word
+var counting: word
+var cnt: word
+var cr0: word
+var cr1: word
+var cr2: word
+var cr3: word
+var x8: tryte[65536]
+var ct0: tryte[256]
+var ct1: tryte[256]
+var ct2: tryte[256]
+var ct3: tryte[256]
+var cl5: word[243]
+var ch4: word[81]
+var p4: word[4]
+var pacc: word
+var pnb: word
+var dbuf: word[32]
+var gv: word
+var gn: word
+var fi: word
+var fk: word
+
+var resolve_changed: word
+var resolve_a: word
+var resolve_i: word
+var resolve_kk: word
+var resolve_k: word
+var resolve_lf: word
+var resolve_sz: word
+var resolve_nx: word
+var resolve_b: word
+var resolve_j: word
+var resolve_at: word
+var resolve_snx: word
+var emit_code_a: word
+var emit_code_i: word
+var emit_code_kk: word
+var emit_code_k: word
+var emit_code_lf: word
+var emit_code_nx: word
+var emit_code_b: word
+var emit_code_j: word
+var emit_code_at: word
+var emit_code_snx: word
+var emit_code_o0: word
+var emit_code_o1: word
+var emit_code_o2: word
+var apply_m: word
+var apply_base: word
+var apply_k: word
+var apply_t: word
+var apply_v: word
+var emit_map_run: word
+var emit_map_left: word
+var emit_map_i: word
+var map_length_total: word
+var map_length_run: word
+var map_length_left: word
+var map_length_i: word
+var layout_a: word
+var layout_k: word
+var layout_v: word
+var lex_ident_first: word
+var lex_ident_s: word
+var lex_number_base: word
+var lex_number_radix: word
+var lex_number_value: word
+var lex_number_count: word
+var lex_number_d: word
+var init_tables_n: word
+var codes_r: word
+var codes_p: word
+var codes_i: word
+var codes_t: word
+var emit_fresh: word
+var emit_fixed_i: word
+var emit_jump_i: word
+var emit_br3_i: word
+var emit_imm_i: word
+var emit_imm_v: word
+var emit_mem_i: word
+var zeros_g: word
+var zeros_rest: word
+var zeros_n: word
+var put_big_i: word
+var put_big_t: word
+var crc_jump_j: word
+var crc_jump_probe: word
+var lex_op_c1: word
+var lex_op_c2: word
+var lex_op_id: word
+var read_escape_c: word
+var read_escape_value: word
+var read_escape_extra: word
+var read_escape_i: word
+var read_escape_e: word
+var emit_data_v: word
+var emit_data_j: word
+var emit_data_n: word
+var emit_data_k: word
+
+var emit_map_k: word
+var emit_symbols_i: word
+var put_name_i: word
+var check_data_v: word
+var check_data_j: word
+var check_data_n: word
+var check_data_x: word
+
+func errpos()
+    var l: word = tl
+    var c: word = tc
+    if phase == 1 then
+        l = gl
+        c = gc
+    end
+    print_str(inpath, inpath_n)
+    print_char(':')
+    print(l)
+    print_char(':')
+    print(c)
+    print_str(": error: ")
+end
+
+func die()
+    print_char('\n')
+    exit(1)
+end
+
+func too_big()
+    errpos()
+    print_str("the program exceeds a capacity of this assembler")
+    die()
+end
+
+func unsupported()
+    errpos()
+    print_str("outside the TERRY subset this assembler supports")
+    die()
+end
+
+func fail_io()
+    errpos()
+    print_str("cannot read or write a file")
+    die()
+end
+
+func refill()
+    gn = inn - ip
+    for fk = 0 to gn - 1 do
+        inb[fk] = inb[ip + fk]
+    end
+    ip = 0
+    gv = read(inh, rbuf, inbcap)
+    if gv < 0 then
+        fail_io()
+    end
+    for fk = 0 to gv - 1 do
+        inb[gn + fk] = rbuf[fk]
+    end
+    inn = gn + gv
+    if gv == 0 then
+        ieof = 1
+        for fk = 0 to 7 do
+            inb[inn + fk] = 0
+        end
+        ilim = maxw
+    else
+        ilim = inn - 4
+    end
+end
+func fill()
+    while ip >= ilim do
+        refill()
+    end
+end
+
+func adv()
+    if ip < inn then
+        gk = inb[ip]
+        if gk == 10 then
+            line += 1
+            col = 1
+        elif gk < 128 then
+            col += 1
+        elif gk >= 192 then
+            col += 1
+        end
+        ip += 1
+        if ip >= ilim then
+            fill()
+        end
+    end
+end
+
+func intern(): word
+    var h: word = nh
+    while true do
+        var s: word = htab[h]
+        if s == 0 then
+            nsym += 1
+            if (nsym >= symcap) + (ptop + nbn >= poolcap) > -2 then
+                too_big()
+            end
+            sstart[nsym] = ptop
+            slen[nsym] = nbn
+            for fi = 0 to nbn - 1 do
+                npool[ptop + fi] = nbuf[fi]
+            end
+            ptop += nbn
+            htab[h] = nsym
+            return nsym
+        end
+        if slen[s] == nbn then
+            var st: word = sstart[s]
+            fi = 0
+            while fi < nbn do
+                if npool[st + fi] != nbuf[fi] then
+                    break
+                end
+                fi += 1
+            end
+            if fi == nbn then
+                return s
+            end
+        end
+        h += 1
+        if h == hsize then
+            h = 0
+        end
+    end
+    return 0
+end
+
+func name_of(s: tryte[], n: word): word
+    nbn = 0
+    nh = 0
+    for fi = 0 to n - 1 do
+        nbuf[nbn] = s[fi]
+        nbn += 1
+        nh = (nh * 31 + s[fi]) % hsize
+    end
+    return intern()
+end
+
+func kw(s: tryte[], n: word, id: word)
+    sinfo[name_of(s, n)] = id
+end
+
+func mn(s: tryte[], n: word, code: word)
+    nmn += 1
+    mnop[nmn] = code / 100 - 50
+    mnfmt[nmn] = code % 100 / 10
+    mnrel[nmn] = code % 10
+    sinfo[name_of(s, n)] = 100 + nmn
+end
+
+func opdef(id: word, c1: word, c2: word, c3: word)
+    var n: word = 1
+    if c2 != 0 then
+        n = 2
+    end
+    if c3 != 0 then
+        n = 3
+    end
+    oplen[id] = n
+    opc2[id] = c2
+    opc3[id] = c3
+    if ophead[c1] == 0 then
+        ophead[c1] = id
+    else
+        opnext[optail[c1]] = id
+    end
+    optail[c1] = id
+end
+
+func init_ops()
+    opdef(1, '<', '=', '>')
+    opdef(2, '=', '~', '&')
+    opdef(3, '=', '~', '|')
+    opdef(4, '=', '*', '*')
+    opdef(5, '=', '/', '%')
+    opdef(6, '=', '/', '+')
+    opdef(7, '~', '&', '=')
+    opdef(8, '~', '|', '=')
+    opdef(9, '*', '*', '=')
+    opdef(10, '/', '%', '=')
+    opdef(11, '/', '+', '=')
+    opdef(12, '=', '&', 0)
+    opdef(13, '=', '|', 0)
+    opdef(14, '=', '^', 0)
+    opdef(15, '~', '&', 0)
+    opdef(16, '~', '|', 0)
+    opdef(17, '*', '*', 0)
+    opdef(18, '/', '%', 0)
+    opdef(19, '/', '+', 0)
+    opdef(20, '+', '/', 0)
+    opdef(21, '-', '/', 0)
+    opdef(22, '%', '|', 0)
+    opdef(23, '%', '/', 0)
+    opdef(24, '%', '-', 0)
+    opdef(25, '/', '\\', 0)
+    opdef(26, '\\', '/', 0)
+    opdef(27, '<', '=', 0)
+    opdef(28, '>', '=', 0)
+    opdef(29, '=', '=', 0)
+    opdef(30, '!', '=', 0)
+    opdef(31, '+', '=', 0)
+    opdef(32, '-', '=', 0)
+    opdef(33, '*', '=', 0)
+    opdef(34, '/', '=', 0)
+    opdef(35, '%', '=', 0)
+    opdef(36, '&', '=', 0)
+    opdef(37, '|', '=', 0)
+    opdef(38, '^', '=', 0)
+    opdef(39, '+', 0, 0)
+    opdef(40, '-', 0, 0)
+    opdef(41, '*', 0, 0)
+    opdef(42, '/', 0, 0)
+    opdef(43, '%', 0, 0)
+    opdef(44, '&', 0, 0)
+    opdef(45, '|', 0, 0)
+    opdef(46, '^', 0, 0)
+    opdef(47, '~', 0, 0)
+    opdef(48, '<', 0, 0)
+    opdef(49, '>', 0, 0)
+    opdef(50, '=', 0, 0)
+    opdef(51, ':', 0, 0)
+    opdef(52, '?', 0, 0)
+    var i: word
+    for i = 1 to 52 do
+        obase[i] = i
+    end
+    oprec[41] = 3
+    oprec[42] = 3
+    oprec[43] = 3
+    oprec[39] = 4
+    oprec[40] = 4
+    for i = 2 to 6 do
+        oprec[i] = 5
+        ologic[i] = 1
+        obase[i] = i + 13
+    end
+    for i = 12 to 19 do
+        oprec[i] = 5
+    end
+    for i = 44 to 46 do
+        oprec[i] = 5
+    end
+    ologic[12] = 1
+    ologic[13] = 1
+    ologic[14] = 1
+    obase[12] = 44
+    obase[13] = 45
+    obase[14] = 46
+    ocode[39] = 16
+    ocode[40] = 18
+    ocode[41] = 20
+    ocode[42] = 21
+    ocode[43] = 22
+    ocode[44] = 31
+    ocode[45] = 32
+    ocode[15] = 33
+    ocode[16] = 34
+    ocode[46] = 35
+    ocode[17] = 38
+    ocode[18] = 37
+    ocode[19] = 36
+    opre[40] = 1
+    opre[47] = 1
+    for i = 20 to 26 do
+        opre[i] = 1
+    end
+    ucode[40] = 23
+    ucode[47] = 23
+    ucode[20] = 24
+    ucode[21] = 25
+    ucode[22] = -1
+    ucode[23] = 40
+    ucode[24] = 39
+    ucode[25] = -3
+    ucode[26] = -2
+    osign[48] = 1
+    osign[29] = 2
+    osign[49] = 4
+    osign[27] = 3
+    osign[28] = 6
+    osign[30] = 5
+    osign[51] = 7
+    orel[48] = 12
+    orel[50] = 13
+    orel[49] = 14
+    orel[28] = 6
+    orel[27] = 8
+    orel[30] = 7
+    oasg[50] = 50
+    for i = 31 to 38 do
+        oasg[i] = i + 8
+    end
+    for i = 7 to 11 do
+        oasg[i] = i + 8
+    end
+end
+
+func init_names()
+    kw("tryte", 5, 1)
+    kw("word", 4, 2)
+    kw("triple", 6, 3)
+    kw("const", 5, 4)
+    kw("store", 5, 5)
+    kw("load", 4, 6)
+    kw("call", 4, 7)
+    kw("goto", 4, 8)
+    kw("gosub", 5, 9)
+    kw("return", 6, 10)
+    kw("push", 4, 11)
+    kw("pop", 3, 12)
+    mn("NOP", 3, 5100)
+    mn("HALT", 4, 5200)
+    mn("SYS", 3, 5390)
+    mn("JMP", 3, 5460)
+    mn("JSR", 3, 5560)
+    mn("RET", 3, 5600)
+    mn("JR", 2, 5710)
+    mn("BRT", 3, 5870)
+    mn("BR3", 3, 5980)
+    mn("LD", 2, 6050)
+    mn("ST", 2, 6150)
+    mn("LDI", 3, 6230)
+    mn("MOV", 3, 6320)
+    mn("PUSH", 4, 6410)
+    mn("POP", 3, 6510)
+    mn("ADD", 3, 6620)
+    mn("ADC", 3, 6720)
+    mn("SUB", 3, 6820)
+    mn("SBC", 3, 6920)
+    mn("MUL", 3, 7020)
+    mn("DIV", 3, 7120)
+    mn("MOD", 3, 7220)
+    mn("NEG", 3, 7310)
+    mn("INC", 3, 7410)
+    mn("DEC", 3, 7510)
+    mn("ADDI", 4, 7630)
+    mn("CMP", 3, 7720)
+    mn("CMPI", 4, 7830)
+    mn("SHL", 3, 7940)
+    mn("SHR", 3, 8040)
+    mn("MIN", 3, 8120)
+    mn("MAX", 3, 8220)
+    mn("NMIN", 4, 8320)
+    mn("NMAX", 4, 8420)
+    mn("XOR", 3, 8520)
+    mn("SUM", 3, 8620)
+    mn("CONS", 4, 8720)
+    mn("ANY", 3, 8820)
+    mn("ISF", 3, 8910)
+    mn("ISU", 3, 9010)
+    mn("IST", 3, 4910)
+    mn("CLD", 3, 4810)
+    mn("CLU", 3, 4710)
+    mn("AND", 3, 8120)
+    mn("OR", 2, 8220)
+    mn("NAND", 4, 8320)
+    mn("NOR", 3, 8420)
+    mn("NOT", 3, 7310)
+    mn("JMPN", 4, 5871)
+    mn("JMPZ", 4, 5872)
+    mn("JMPP", 4, 5873)
+    sym_cont = name_of("Continue", 8)
+    sym_endl = name_of("End", 3)
+end
+
+func init_chars()
+    var i: word
+    for i = '0' to '9' do
+        ccls[i] = 1
+        hept[i] = i - '0' + 1
+    end
+    for i = 'a' to 'z' do
+        ccls[i] = 2
+    end
+    for i = 'A' to 'Z' do
+        ccls[i] = 3
+    end
+    ccls['_'] = 4
+    ccls[' '] = -1
+    ccls['\t'] = -1
+    ccls[13] = -1
+    ccls['#'] = -2
+    var digits: tryte[17] = "ABCDEFGHKMNPRTVXZ"
+    for i = 0 to 16 do
+        hept[digits[i]] = i + 11
+        hept[digits[i] + 32] = i + 11
+    end
+end
+
+func lex_number()
+    lex_number_base = 10
+    if gk == '0' then
+        gr = inb[ip + 1]
+        if gr == 't' then
+            lex_number_base = 3
+        elif gr == 'b' then
+            lex_number_base = -3
+        elif gr == 'h' then
+            lex_number_base = 27
+        end
+        if lex_number_base != 10 then
+            col += 2
+            ip += 2
+            if ip >= ilim then
+                fill()
+            end
+        end
+    end
+    lex_number_radix = lex_number_base
+    if lex_number_base == -3 then
+        lex_number_radix = 3
+    end
+    lex_number_value = 0
+    lex_number_count = 0
+    while ccls[inb[ip]] > 0 do
+        gk = inb[ip]
+        lex_number_d = -9
+        if lex_number_base == 27 then
+            lex_number_d = hept[gk] - 1
+        elif lex_number_base == -3 then
+            if gk == 'N' then
+                lex_number_d = -1
+            elif gk == '0' then
+                lex_number_d = 0
+            elif gk == '1' then
+                lex_number_d = 1
+            end
+        elif ccls[gk] == 1 then
+            lex_number_d = gk - '0'
+            if lex_number_d >= lex_number_base then
+                lex_number_d = -9
+            end
+        end
+        if (lex_number_d < -1) + ((lex_number_d == -1) + (lex_number_base != -3) > 1) > -2 then
+            phase = 0
+            tl = ll
+            tc = lc
+            errpos()
+            print_str("invalid digit in number literal")
+            die()
+        end
+        if lex_number_base == -3 then
+            if (lex_number_value > max26) + (lex_number_value < -max26) > -2 then
+                unsupported()
+            end
+        elif lex_number_value > (maxw - lex_number_d) / lex_number_radix then
+            unsupported()
+        end
+        lex_number_value = lex_number_value * lex_number_radix + lex_number_d
+        lex_number_count += 1
+        col += 1
+        ip += 1
+        if ip >= ilim then
+            fill()
+        end
+    end
+    if lex_number_count == 0 then
+        phase = 0
+        tl = ll
+        tc = lc
+        errpos()
+        print_str("invalid digit in number literal")
+        die()
+    end
+    lk = k_num
+    lv = lex_number_value
+end
+
+func lex_ident()
+    lex_ident_first = ccls[gk]
+    nbn = 0
+    nh = 0
+    while ccls[inb[ip]] > 0 do
+        gk = inb[ip]
+        if nbn < 63 then
+            nbuf[nbn] = gk
+            nbn += 1
+            nh = (nh * 31 + gk) % hsize
+        end
+        col += 1
+        ip += 1
+        if ip >= ilim then
+            fill()
+        end
+    end
+    if nbn == 63 then
+        unsupported()
+    end
+    lex_ident_s = intern()
+    lv = lex_ident_s
+    if lex_ident_first == 3 then
+        if sinfo[lex_ident_s] >= 100 then
+            lk = k_mnem
+            lv = sinfo[lex_ident_s] - 100
+        else
+            lk = k_label
+        end
+    else
+        lk = k_name
+    end
+end
+
+func bad_escape()
+    phase = 0
+    tl = line
+    tc = col
+    errpos()
+    print_str("invalid escape or character literal")
+    die()
+end
+
+func read_escape(): word
+    read_escape_c = inb[ip]
+    if read_escape_c != '\\' then
+        read_escape_extra = 0
+        read_escape_value = read_escape_c
+        if read_escape_c >= 240 then
+            read_escape_extra = 3
+            read_escape_value = read_escape_c % 8
+        elif read_escape_c >= 224 then
+            read_escape_extra = 2
+            read_escape_value = read_escape_c % 16
+        elif read_escape_c >= 192 then
+            read_escape_extra = 1
+            read_escape_value = read_escape_c % 32
+        end
+        adv()
+        for read_escape_i = 1 to read_escape_extra do
+            read_escape_value = read_escape_value * 64 + inb[ip] % 64
+            adv()
+        end
+        return read_escape_value
+    end
+    read_escape_e = inb[ip + 1]
+    adv()
+    adv()
+    if read_escape_e == 'n' then
+        return 10
+    elif read_escape_e == 't' then
+        return 9
+    elif read_escape_e == '\\' then
+        return 92
+    elif read_escape_e == '\'' then
+        return 39
+    elif read_escape_e == '"' then
+        return 34
+    end
+    bad_escape()
+    return 0
+end
+
+func lex_op()
+    lex_op_c1 = inb[ip + 1]
+    lex_op_c2 = inb[ip + 2]
+    lex_op_id = 0
+    if gk < 128 then
+        lex_op_id = ophead[gk]
+    end
+    while lex_op_id != 0 do
+        if oplen[lex_op_id] == 1 then
+            break
+        end
+        if opc2[lex_op_id] == lex_op_c1 then
+            if oplen[lex_op_id] == 2 then
+                break
+            end
+            if opc3[lex_op_id] == lex_op_c2 then
+                break
+            end
+        end
+        lex_op_id = opnext[lex_op_id]
+    end
+    if lex_op_id == 0 then
+        phase = 0
+        tl = ll
+        tc = lc
+        errpos()
+        print_str("unexpected character")
+        die()
+    end
+    lk = k_op
+    lv = lex_op_id
+    col += oplen[lex_op_id]
+    ip += oplen[lex_op_id]
+    if ip >= ilim then
+        fill()
+    end
+end
+
+func lex()
+    while true do
+        gk = inb[ip]
+        gr = ccls[gk]
+        if gr == -1 then
+            col += 1
+            ip += 1
+            if ip >= ilim then
+                fill()
+            end
+        elif gr == -2 then
+            gk = inb[ip]
+            while (gk != 0) + (gk != 10) > 1 do
+                if gk < 128 then
+                    col += 1
+                elif gk >= 192 then
+                    col += 1
+                end
+                ip += 1
+                if ip >= ilim then
+                    fill()
+                end
+                gk = inb[ip]
+            end
+        elif (gk == 10) + (afternl == 1) > 1 then
+            line += 1
+            col = 1
+            ip += 1
+            if ip >= ilim then
+                fill()
+            end
+        else
+            break
+        end
+    end
+    ll = line
+    lc = col
+    if gk == 0 then
+        lk = k_eof
+        afternl = 0
+        return
+    end
+    if gk == 10 then
+        line += 1
+        col = 1
+        ip += 1
+        if ip >= ilim then
+            fill()
+        end
+        lk = k_nl
+        afternl = 1
+        return
+    end
+    afternl = 0
+    gr = ccls[gk]
+    if gr == 1 then
+        gr = inb[ip + 1]
+        var isreg: word = 0
+        if (gk >= '1') + (gk <= '3') + (gr >= 'a') + (gr <= 'i') > 3 then
+            isreg = 1
+        elif (gk == '9') + (gr >= 'a') + (gr <= 'c') > 2 then
+            isreg = 1
+        end
+        if isreg == 1 then
+            if ccls[inb[ip + 2]] <= 0 then
+                lk = k_reg
+                if gk == '9' then
+                    lv = (gr - 'a') * 3 - 4 + 36
+                else
+                    lv = gr - 'a' - 4 + 9 * (gk - '0')
+                end
+                col += 2
+                ip += 2
+                if ip >= ilim then
+                    fill()
+                end
+                return
+            end
+        end
+        lex_number()
+        return
+    end
+    if gr >= 2 then
+        lex_ident()
+        return
+    end
+    if gk == '\'' then
+        adv()
+        lv = read_escape()
+        if inb[ip] != '\'' then
+            bad_escape()
+        end
+        adv()
+        lk = k_num
+        return
+    end
+    if gk == '"' then
+        adv()
+        ls = stop
+        lsn = 0
+        while (inb[ip] != '"') + (inb[ip] != 10) + (inb[ip] != 0) > 2 do
+            if stop >= spcap then
+                too_big()
+            end
+            spool[stop] = read_escape()
+            stop += 1
+            lsn += 1
+        end
+        if inb[ip] != '"' then
+            phase = 0
+            tl = ll
+            tc = lc
+            errpos()
+            print_str("unterminated string")
+            die()
+        end
+        adv()
+        lk = k_str
+        return
+    end
+    if (gk == '[') + (gk == ']') + (gk == '(') + (gk == ')') + (gk == '{') + (gk == '}') + (gk == ',') + (gk == '@') > -8 then
+        lk = k_punct
+        lv = gk
+        col += 1
+        ip += 1
+        if ip >= ilim then
+            fill()
+        end
+        return
+    end
+    lex_op()
+end
+
+func nxt()
+    if haspk == 1 then
+        tk = qk
+        tv = qv
+        tl = ql
+        tc = qc
+        ts = qs
+        tsn = qsn
+        haspk = 0
+        return
+    end
+    lex()
+    tk = lk
+    tv = lv
+    tl = ll
+    tc = lc
+    ts = ls
+    tsn = lsn
+end
+
+func peek(): word
+    if haspk == 0 then
+        lex()
+        qk = lk
+        qv = lv
+        ql = ll
+        qc = lc
+        qs = ls
+        qsn = lsn
+        haspk = 1
+    end
+    return qk
+end
+
+func opv(): word
+    if tk == k_op then
+        return tv
+    end
+    return 0
+end
+
+func namev(): word
+    if tk == k_name then
+        return tv
+    end
+    return 0
+end
+
+func perr()
+    phase = 0
+    errpos()
+end
+
+func expect(c: word)
+    if (tk != k_punct) + (tv != c) > -2 then
+        perr()
+        print_str("expected '")
+        print_char(c)
+        print_char('\'')
+        die()
+    end
+    nxt()
+end
+
+func node(k: word): word
+    if ntop >= ncap then
+        too_big()
+    end
+    nkind[ntop] = k
+    nop[ntop] = 0
+    na[ntop] = 0
+    nb[ntop] = 0
+    nval[ntop] = 0
+    ntop += 1
+    return ntop - 1
+end
+
+func binary(op: word, a: word, b: word): word
+    var e: word = node(e_binary)
+    nop[e] = op
+    na[e] = a
+    nb[e] = b
+    return e
+end
+
+func parse_memory(w: word): word
+    var e: word = node(e_mem)
+    nval[e] = w
+    nxt()
+    na[e] = parse_expr(0)
+    expect(']')
+    return e
+end
+
+func size_width(s: word): word
+    if sinfo[s] == 1 then
+        return 9
+    elif sinfo[s] == 2 then
+        return 27
+    elif sinfo[s] == 3 then
+        return 81
+    end
+    return 0
+end
+
+func parse_primary(): word
+    var e: word
+    if tk == k_num then
+        e = node(e_num)
+        nval[e] = tv
+        nxt()
+        return e
+    end
+    if tk == k_reg then
+        e = node(e_reg)
+        nval[e] = tv
+        nxt()
+        return e
+    end
+    if tk == k_punct then
+        if tv == '(' then
+            nxt()
+            pdepth += 1
+            if pdepth > 40 then
+                phase = 0
+                too_deep()
+            end
+            e = parse_expr(0)
+            pdepth -= 1
+            expect(')')
+            return e
+        end
+        if tv == '[' then
+            return parse_memory(9)
+        end
+        if tv == '@' then
+            nxt()
+            if tk != k_name then
+                perr()
+                print_str("expected a variable name after '@'")
+                die()
+            end
+            e = node(e_addr)
+            nval[e] = tv
+            nxt()
+            return e
+        end
+    end
+    if tk == k_name then
+        var w: word = size_width(tv)
+        if w != 0 then
+            nxt()
+            if (tk != k_punct) + (tv != '[') > -2 then
+                perr()
+                print_str("expected '[' after a width")
+                die()
+            end
+            return parse_memory(w)
+        end
+        if (sinfo[tv] >= 1) + (sinfo[tv] <= 12) > 1 then
+            perr()
+            print_str("unexpected keyword in expression")
+            die()
+        end
+        e = node(e_name)
+        nval[e] = tv
+        nxt()
+        if (tk == k_punct) + (tv == '[') > 1 then
+            nkind[e] = e_index
+            nxt()
+            na[e] = parse_expr(0)
+            expect(']')
+        end
+        return e
+    end
+    perr()
+    print_str("expected a value")
+    die()
+    return 0
+end
+
+func parse_unary(): word
+    if tk == k_op then
+        if opre[tv] == 1 then
+            var e: word = node(e_unary)
+            nop[e] = tv
+            nxt()
+            pdepth += 1
+            if pdepth > 40 then
+                phase = 0
+                too_deep()
+            end
+            na[e] = parse_unary()
+            pdepth -= 1
+            return e
+        end
+    end
+    return parse_primary()
+end
+
+func parse_level(level: word): word
+    var e: word = parse_unary()
+    var p: word
+    var op: word
+    while tk == k_op do
+        op = tv
+        p = oprec[op]
+        if (p == 0) + (p > level) > -2 then
+            break
+        end
+        nxt()
+        e = binary(op, e, parse_level(p - 1))
+    end
+    return e
+end
+
+func parse_compare(): word
+    var e: word = parse_level(5)
+    if (tk == k_op) + (tv == o_cmp) > 1 then
+        nxt()
+        e = binary(o_cmp, e, parse_level(5))
+    end
+    return e
+end
+
+func at_outcome(): word
+    if tk != k_nl then
+        return osign[opv()] > 0
+    end
+    if peek() != k_op then
+        return false
+    end
+    return osign[qv] > 0
+end
+
+func bit(m: word, s: word): word
+    if s == 0 then
+        return m % 2
+    elif s == 1 then
+        return m / 2 % 2
+    end
+    return m / 4
+end
+
+func parse_quat(cond: word, al: word): word
+    var e: word = node(e_quat)
+    na[e] = cond
+    if qtop + 3 >= qcap then
+        too_big()
+    end
+    var q: word = qtop
+    qtop += 3
+    nval[e] = q
+    nop[e] = 0
+    nxt()
+    var covered: word = 0
+    while at_outcome() do
+        while tk == k_nl do
+            nxt()
+        end
+        if nop[e] == 3 then
+            perr()
+            print_str("a quaternary operator has at most three outcomes")
+            die()
+        end
+        var o: word = q + nop[e]
+        nop[e] += 1
+        var signs: word = osign[tv]
+        var is_else: word = 0
+        if tv == o_colon then
+            is_else = 1
+            signs = 7 - covered
+        end
+        var s: word
+        for s = 0 to 2 do
+            if (bit(signs, s) == 1) + (bit(covered, s) == 1) > 1 then
+                perr()
+                print_str("two outcomes cover the same result")
+                die()
+            end
+        end
+        covered += signs
+        qmask[o] = signs
+        qval[o] = 0
+        qlab[o] = 0
+        nxt()
+        if tk == k_label then
+            if al == 0 then
+                perr()
+                print_str("a label can only be an outcome of goto")
+                die()
+            end
+            qlab[o] = tv
+            nxt()
+        else
+            pdepth += 1
+            if pdepth > 40 then
+                phase = 0
+                too_deep()
+            end
+            qval[o] = parse_expr(al)
+            pdepth -= 1
+        end
+        if is_else == 1 then
+            break
+        end
+    end
+    if covered != 7 then
+        perr()
+        print_str("the outcomes must cover less, equal and greater")
+        die()
+    end
+    return e
+end
+
+func parse_expr(al: word): word
+    var e: word = parse_compare()
+    if (tk == k_op) + (tv == o_quest) > 1 then
+        return parse_quat(e, al)
+    end
+    return e
+end
+
+func gfail()
+    phase = 1
+    errpos()
+end
+
+func wrapn(v: word, w: word): word
+    var m: word
+    var h: word
+    if w == 9 then
+        m = 19683
+        h = 9841
+    elif w == 18 then
+        m = 387420489
+        h = 193710244
+    else
+        return v
+    end
+    var r: word = v % m
+    if r > h then
+        r -= m
+    elif r < -h then
+        r += m
+    end
+    return r
+end
+
+func chk_add(x: word, y: word): word
+    if y > 0 then
+        if x > maxw - y then
+            unsupported()
+        end
+    elif y < 0 then
+        if x < -maxw - y then
+            unsupported()
+        end
+    end
+    return x + y
+end
+
+func chk_mul(x: word, y: word): word
+    if x != 0 then
+        var ax: word = x
+        var ay: word = y
+        if ax < 0 then
+            ax = -ax
+        end
+        if ay < 0 then
+            ay = -ay
+        end
+        if ay > maxw / ax then
+            unsupported()
+        end
+    end
+    return x * y
+end
+
+func sgn(v: word): word
+    if v > 0 then
+        return 1
+    elif v < 0 then
+        return -1
+    end
+    return 0
+end
+
+func ev_bin(op: word, x: word, y: word, w: word): word
+    if op == o_plus then
+        if w == 81 then
+            return chk_add(x, y)
+        end
+        return x + y
+    elif op == o_minus then
+        if w == 81 then
+            return chk_add(x, -y)
+        end
+        return x - y
+    elif op == o_times then
+        if w == 81 then
+            return chk_mul(x, y)
+        end
+        return x * y
+    elif (op == o_div) + (op == o_mod) > -2 then
+        if y == 0 then
+            gfail()
+            print_str("division by zero in a constant")
+            die()
+        end
+        if op == o_div then
+            return x / y
+        end
+        return x % y
+    elif op == o_and then
+        return x & y
+    elif op == o_or then
+        return x | y
+    elif op == o_nand then
+        return x ~& y
+    elif op == o_nor then
+        return x ~| y
+    elif op == o_xor then
+        return x ^ y
+    elif op == o_any then
+        return x ** y
+    elif op == o_cons then
+        return x /% y
+    end
+    return x /+ y
+end
+
+func ev_mono(op: word, x: word, w: word): word
+    if (op == o_minus) + (op == o_tilde) > -2 then
+        return wrapn(-x, w)
+    elif op == o_inc then
+        if w == 81 then
+            return chk_add(x, 1)
+        end
+        return wrapn(x + 1, w)
+    elif op == o_dec then
+        if w == 81 then
+            return chk_add(x, -1)
+        end
+        return wrapn(x - 1, w)
+    elif op == o_clu then
+        return /\x
+    elif op == o_cld then
+        return \/x
+    end
+    if w == 81 then
+        unsupported()
+    end
+    if op == o_ist then
+        return wrapn(%|x, w)
+    elif op == o_isu then
+        return wrapn(%/x, w)
+    end
+    return wrapn(%-x, w)
+end
+
+func ev(e: word, w: word, depth: word): word
+    if depth > 64 then
+        gfail()
+        print_str("constant definitions refer to each other in a cycle")
+        die()
+    end
+    var k: word = nkind[e]
+    if k == e_num then
+        return nval[e]
+    end
+    var d: word
+    if k == e_name then
+        d = sdecl[nval[e]]
+        if d == 0 then
+            gfail()
+            print_str("unknown name")
+            die()
+        end
+        if dkind[d] == 4 then
+            return dval[d]
+        end
+        if dkind[d] != 0 then
+            gfail()
+            print_str("a variable is not a constant")
+            die()
+        end
+        return ev(dval[d], 81, depth + 1)
+    end
+    if k == e_addr then
+        d = sdecl[nval[e]]
+        if (d == 0) + (dkind[d] == 0) + (dkind[d] == 4) > -3 then
+            gfail()
+            print_str("'@' needs a variable")
+            die()
+        end
+        if layout_ready == 1 then
+            return vaddr[dval[d]]
+        end
+        return 0
+    end
+    var x: word
+    if k == e_unary then
+        x = ev(na[e], w, depth + 1)
+        return ev_mono(nop[e], wrapn(x, w), w)
+    end
+    if (k == e_binary) + (nop[e] != o_cmp) > 1 then
+        x = ev(na[e], w, depth + 1)
+        var y: word = ev(nb[e], w, depth + 1)
+        var r: word = wrapn(ev_bin(obase[nop[e]], wrapn(x, w), wrapn(y, w), w), w)
+        if ologic[nop[e]] == 1 then
+            return sgn(r)
+        end
+        return r
+    end
+    gfail()
+    print_str("expected a constant expression")
+    die()
+    return 0
+end
+
+func is_const(e: word): word
+    var k: word = nkind[e]
+    if (k == e_num) + (k == e_addr) > -2 then
+        return 1
+    end
+    if k == e_name then
+        var d: word = sdecl[nval[e]]
+        if d == 0 then
+            return 0
+        end
+        if (dkind[d] == 0) + (dkind[d] == 4) > -2 then
+            return 1
+        end
+        return 0
+    end
+    if k == e_unary then
+        return is_const(na[e])
+    end
+    if k == e_binary then
+        if nop[e] == o_cmp then
+            return 0
+        end
+        if is_const(na[e]) == 0 then
+            return 0
+        end
+        return is_const(nb[e])
+    end
+    return 0
+end
+
+func dependent(e: word, depth: word): word
+    if depth > 64 then
+        return 1
+    end
+    var k: word = nkind[e]
+    if k == e_addr then
+        return 1
+    end
+    if k == e_name then
+        var d: word = sdecl[nval[e]]
+        if d == 0 then
+            return 0
+        end
+        if dkind[d] == 0 then
+            return dependent(dval[d], depth + 1)
+        end
+        return 0
+    end
+    if k == e_unary then
+        return dependent(na[e], depth + 1)
+    end
+    if k == e_binary then
+        if dependent(na[e], depth + 1) == 1 then
+            return 1
+        end
+        return dependent(nb[e], depth + 1)
+    end
+    return 0
+end
+
+func fits(v: word, h: word): word
+    if (v >= -h) + (v <= h) > 1 then
+        return 1
+    end
+    return 0
+end
+
+func in_dest(v: word, w: word): word
+    if w == 9 then
+        return fits(v, 9841)
+    elif w == 18 then
+        return fits(v, 193710244)
+    end
+    return 1
+end
+
+func emit(op: word, a: word, b: word): word
+    if ni >= icap then
+        too_big()
+    end
+    ibase[ni] = op + 81 * a + 6561 * b
+    ikind[ni] = 0
+    ival[ni] = 0
+    emit_fresh = 0
+    if (gl != curl) + (gc != curc) > -2 then
+        emit_fresh = 1
+    elif rcnt[nrun - 1] >= 9000 then
+        emit_fresh = 1
+    end
+    if emit_fresh == 1 then
+        if nrun >= rcap then
+            too_big()
+        end
+        if gc > 9000 then
+            unsupported()
+        end
+        rline[nrun] = gl
+        rcol[nrun] = gc
+        rcnt[nrun] = 0
+        nrun += 1
+        curl = gl
+        curc = gc
+    end
+    rcnt[nrun - 1] += 1
+    ni += 1
+    return ni - 1
+end
+
+func emit_fixed(op: word, a: word, b: word, v: word)
+    emit_fixed_i = emit(op, a, b)
+    ikind[emit_fixed_i] = 1
+    ival[emit_fixed_i] = v
+end
+
+func emit_jump(op: word, a: word, l: word)
+    emit_jump_i = emit(op, a, 0)
+    ikind[emit_jump_i] = 2
+    ival[emit_jump_i] = l
+end
+
+func emit_br3(m: word, z: word, p: word)
+    emit_br3_i = emit(op_br3, 0, 0)
+    if nb3 >= bcap then
+        too_big()
+    end
+    ikind[emit_br3_i] = 3
+    ival[emit_br3_i] = nb3
+    bl[3 * nb3] = m
+    bl[3 * nb3 + 1] = z
+    bl[3 * nb3 + 2] = p
+    nb3 += 1
+end
+
+func emit_imm(op: word, a: word, e: word, w: word)
+    emit_imm_i = emit(op, a, 0)
+    if dependent(e, 0) == 1 then
+        retain = 1
+        ival[emit_imm_i] = e
+        if w == 9 then
+            ikind[emit_imm_i] = 5
+        elif w == 18 then
+            ikind[emit_imm_i] = 6
+        elif w == 27 then
+            ikind[emit_imm_i] = 7
+        else
+            ikind[emit_imm_i] = 8
+        end
+        return
+    end
+    emit_imm_v = ev(e, w, 0)
+    if in_dest(emit_imm_v, w) == 0 then
+        gfail()
+        print_str("value does not fit in the destination")
+        die()
+    end
+    ikind[emit_imm_i] = 1
+    ival[emit_imm_i] = emit_imm_v
+end
+
+func emit_mem(op: word, a: word, base: word, var_index: word)
+    emit_mem_i = emit(op, a, base)
+    if var_index >= 0 then
+        ikind[emit_mem_i] = 4
+        ival[emit_mem_i] = var_index
+    else
+        ikind[emit_mem_i] = 1
+    end
+end
+
+func new_label(): word
+    if nlab + 1 >= labcap then
+        too_big()
+    end
+    nlab += 1
+    laddr[nlab] = 0
+    return nlab
+end
+
+func place(l: word)
+    plab[npl] = l
+    pitem[npl] = ni
+    npl += 1
+    lplaced[l] = 1
+end
+
+func label_of(s: word): word
+    if slab[s] == 0 then
+        slab[s] = new_label()
+    end
+    return slab[s]
+end
+
+func label_ref(s: word, cont: word): word
+    if s == sym_endl then
+        return halt_label
+    end
+    if s == sym_cont then
+        if cont < 0 then
+            gfail()
+            print_str("Continue is only meaningful as a goto outcome")
+            die()
+        end
+        return cont
+    end
+    return label_of(s)
+end
+
+func view_for(w: word): word
+    if w == 81 then
+        return 4
+    end
+    return w / 9
+end
+
+func acc(w: word): word
+    if w == 81 then
+        return 38
+    end
+    return 3 + 9 * view_for(w)
+end
+
+func tmp(w: word): word
+    return 4 + 9 * view_for(w)
+end
+
+func dwidth(d: word): word
+    if dkind[d] == 1 then
+        return 9
+    elif dkind[d] == 2 then
+        return 27
+    end
+    return 81
+end
+
+func var_view(d: word, w: word): word
+    if dwidth(d) < w then
+        return view_for(dwidth(d))
+    end
+    return view_for(w)
+end
+
+func var_decl(s: word): word
+    var d: word = sdecl[s]
+    if d == 0 then
+        gfail()
+        print_str("unknown name")
+        die()
+    end
+    return d
+end
+
+func is_leaf(e: word): word
+    var k: word = nkind[e]
+    if (k == e_reg) + (k == e_addr) + (k == e_num) > -3 then
+        return 1
+    end
+    if k == e_name then
+        if sdecl[nval[e]] != 0 then
+            return 1
+        end
+        return 0
+    end
+    return is_const(e)
+end
+
+func leaf_source(e: word, w: word): word
+    if nkind[e] == e_reg then
+        return nval[e]
+    end
+    if nkind[e] == e_name then
+        var d: word = sdecl[nval[e]]
+        if (dkind[d] != 0) + (dkind[d] != 4) > 1 then
+            var t: word = 4 + 9 * var_view(d, w)
+            emit_mem(op_ld, t, 0, dval[d])
+            return t
+        end
+    end
+    emit_imm(op_ldi, tmp(w), e, w)
+    return tmp(w)
+end
+
+func scale_index(k: word)
+    if k == 1 then
+        return
+    end
+    emit_fixed(op_ldi, r_i3, 0, k)
+    emit(op_mul, r_h3, r_i3)
+end
+
+func materialize_sign(dest: word)
+    var m: word = new_label()
+    var z: word = new_label()
+    var p: word = new_label()
+    var e: word = new_label()
+    emit_br3(m, z, p)
+    place(m)
+    emit_fixed(op_ldi, dest, 0, -1)
+    emit_jump(op_jmp, 0, e)
+    place(z)
+    emit_fixed(op_ldi, dest, 0, 0)
+    emit_jump(op_jmp, 0, e)
+    place(p)
+    emit_fixed(op_ldi, dest, 0, 1)
+    place(e)
+end
+
+func gen_condition(c: word)
+    if (nkind[c] == e_binary) + (nop[c] == o_cmp) > 1 then
+        if is_leaf(nb[c]) == 1 then
+            gen_expr(na[c], 27)
+            emit(op_cmp, r_h3, leaf_source(nb[c], 27))
+        else
+            gen_expr(nb[c], 27)
+            emit(op_push, r_h3, 0)
+            gen_expr(na[c], 27)
+            emit(op_pop, r_i3, 0)
+            emit(op_cmp, r_h3, r_i3)
+        end
+        return
+    end
+    gen_expr(c, 27)
+end
+
+func sign_target(q: word, n: word, s: word): word
+    var i: word
+    for i = 0 to n - 1 do
+        if bit(qmask[q + i], s) == 1 then
+            return i
+        end
+    end
+    return 0
+end
+
+func gen_quat(e: word, w: word)
+    gen_condition(na[e])
+    var q: word = nval[e]
+    var n: word = nop[e]
+    var fin: word = new_label()
+    var blk: word[3]
+    var i: word
+    for i = 0 to n - 1 do
+        blk[i] = new_label()
+    end
+    emit_br3(blk[sign_target(q, n, 0)], blk[sign_target(q, n, 1)], blk[sign_target(q, n, 2)])
+    for i = 0 to n - 1 do
+        place(blk[i])
+        if qval[q + i] == 0 then
+            gfail()
+            print_str("a label can only be an outcome of goto")
+            die()
+        end
+        if w == 81 then
+            gen_triple(qval[q + i])
+        else
+            gen_expr(qval[q + i], w)
+        end
+        if i + 1 < n then
+            emit_jump(op_jmp, 0, fin)
+        end
+    end
+    place(fin)
+end
+
+func gen_triple(e: word)
+    var k: word = nkind[e]
+    var ak: word
+    if (k == e_binary) + (nop[e] != o_cmp) + (ologic[nop[e]] == 0) > 2 then
+        ak = nkind[na[e]]
+        if (ak != e_reg) + (ak != e_num) + (ak != e_name) > 2 then
+            gfail()
+            print_str("this expression is too complex for a triple; use registers")
+            die()
+        end
+        if nkind[nb[e]] != e_reg then
+            gfail()
+            print_str("in a triple expression the right operand must be a register")
+            die()
+        end
+        gen_triple(na[e])
+        emit(ocode[obase[nop[e]]], 38, nval[nb[e]])
+        return
+    end
+    if k == e_unary then
+        ak = nkind[na[e]]
+        if (ak != e_reg) + (ak != e_num) + (ak != e_name) > 2 then
+            gfail()
+            print_str("a triple expression may have at most one operator")
+            die()
+        end
+        gen_triple(na[e])
+        emit(ucode[nop[e]], 38, 0)
+        return
+    end
+    if k == e_num then
+        emit_imm(op_ldi, 38, e, 81)
+        return
+    end
+    if k == e_reg then
+        emit(op_mov, 38, nval[e])
+        return
+    end
+    if k == e_name then
+        var d: word = var_decl(nval[e])
+        if (dkind[d] == 0) + (dkind[d] == 4) > -2 then
+            emit_imm(op_ldi, 38, e, 81)
+            return
+        end
+        if dwidth(d) != 81 then
+            emit_fixed(op_ldi, 38, 0, 0)
+            emit_mem(op_ld, 2 + 9 * view_for(dwidth(d)), 0, dval[d])
+        else
+            emit_mem(op_ld, 38, 0, dval[d])
+        end
+        return
+    end
+    gfail()
+    print_str("this expression is too complex for a triple; use registers")
+    die()
+end
+
+var gdepth: word
+var pdepth: word
+
+func too_deep()
+    errpos()
+    print_str("an expression is nested deeper than this assembler supports")
+    die()
+end
+
+func gen_expr(e: word, w: word)
+    gdepth += 1
+    if gdepth > 64 then
+        phase = 1
+        too_deep()
+    end
+    gen_node(e, w)
+    gdepth -= 1
+end
+
+func gen_node(e: word, w: word)
+    var k: word = nkind[e]
+    if k == e_quat then
+        gen_quat(e, w)
+        return
+    end
+    if w == 81 then
+        gen_triple(e)
+        return
+    end
+    var r: word = acc(w)
+    if is_const(e) == 1 then
+        emit_imm(op_ldi, r, e, w)
+        return
+    end
+    var d: word
+    var t: word
+    if k == e_reg then
+        emit(op_mov, r, nval[e])
+        return
+    end
+    if k == e_name then
+        d = var_decl(nval[e])
+        t = 4 + 9 * var_view(d, w)
+        emit_mem(op_ld, t, 0, dval[d])
+        emit(op_mov, r, t)
+        return
+    end
+    if k == e_index then
+        d = sdecl[nval[e]]
+        if (d == 0) + (dkind[d] == 0) + (dkind[d] == 4) > -3 then
+            gfail()
+            print_str("unknown array")
+            die()
+        end
+        gen_expr(na[e], 27)
+        scale_index(dwidth(d) / 9)
+        t = 4 + 9 * var_view(d, w)
+        emit_mem(op_ld, t, r_h3, dval[d])
+        emit(op_mov, r, t)
+        return
+    end
+    if k == e_mem then
+        gen_expr(na[e], 27)
+        var mw: word = nval[e]
+        if w < mw then
+            mw = w
+        end
+        t = 4 + 9 * view_for(mw)
+        emit_mem(op_ld, t, r_h3, -1)
+        emit(op_mov, r, t)
+        return
+    end
+    if k == e_unary then
+        gen_expr(na[e], w)
+        emit(ucode[nop[e]], r, 0)
+        return
+    end
+    if k == e_binary then
+        var op: word = op_cmp
+        if nop[e] != o_cmp then
+            op = ocode[obase[nop[e]]]
+        end
+        if is_leaf(nb[e]) == 1 then
+            gen_expr(na[e], w)
+            emit(op, r, leaf_source(nb[e], w))
+        else
+            gen_expr(nb[e], w)
+            emit(op_push, r, 0)
+            gen_expr(na[e], w)
+            emit(op_pop, tmp(w), 0)
+            emit(op, r, tmp(w))
+        end
+        if (nop[e] == o_cmp) + (ologic[nop[e]] == 1) > -2 then
+            materialize_sign(r)
+        end
+        return
+    end
+    gfail()
+    print_str("unsupported expression")
+    die()
+end
+
+func view_trits(v: word): word
+    if v == 4 then
+        return 81
+    end
+    return 9 * v
+end
+
+func gen_assign(t: word, op: word, v: word)
+    var value: word = v
+    if op != o_assign then
+        value = binary(op, t, v)
+    end
+    var k: word = nkind[t]
+    var d: word = 0
+    var w: word = 0
+    if k == e_reg then
+        w = view_trits((nval[t] + 4) / 9)
+    elif (k == e_name) + (k == e_index) > -2 then
+        d = var_decl(nval[t])
+        if (dkind[d] == 0) + (dkind[d] == 4) > -2 then
+            gfail()
+            print_str("a constant cannot be assigned to")
+            die()
+        end
+        w = dwidth(d)
+    elif k == e_mem then
+        w = nval[t]
+    else
+        gfail()
+        print_str("this cannot be assigned to")
+        die()
+    end
+    if k == e_reg then
+        if nkind[value] == e_num then
+            emit_imm(op_ldi, nval[t], value, w)
+            return
+        end
+        if nkind[value] == e_reg then
+            emit(op_mov, nval[t], nval[value])
+            return
+        end
+        gen_expr(value, w)
+        emit(op_mov, nval[t], acc(w))
+        return
+    end
+    if k == e_name then
+        gen_expr(value, w)
+        emit_mem(op_st, acc(w), 0, dval[d])
+        return
+    end
+    var vi: word = -1
+    if k == e_index then
+        vi = dval[d]
+    end
+    if w == 81 then
+        if (nkind[value] != e_reg) + ((nval[value] + 4) / 9 != 4) + ((nval[value] + 4) % 9 == 6) > -3 then
+            gfail()
+            print_str("triple array elements and memory take a 9a or 9b register")
+            die()
+        end
+        gen_expr(na[t], 27)
+        if k == e_index then
+            scale_index(9)
+        end
+        emit_mem(op_st, nval[value], r_h3, vi)
+        return
+    end
+    gen_expr(value, w)
+    emit(op_push, acc(w), 0)
+    gen_expr(na[t], 27)
+    if k == e_index then
+        scale_index(dwidth(d) / 9)
+    end
+    emit(op_pop, tmp(w), 0)
+    emit_mem(op_st, tmp(w), r_h3, vi)
+end
+
+func gen_goto(q: word)
+    gen_condition(na[q])
+    var after: word = new_label()
+    var o: word = nval[q]
+    var n: word = nop[q]
+    var tg: word[3]
+    var i: word
+    for i = 0 to n - 1 do
+        if qlab[o + i] == 0 then
+            gfail()
+            print_str("goto outcomes must be labels")
+            die()
+        end
+        tg[i] = label_ref(qlab[o + i], after)
+    end
+    emit_br3(tg[sign_target(o, n, 0)], tg[sign_target(o, n, 1)], tg[sign_target(o, n, 2)])
+    place(after)
+end
+
+func size_arrays()
+    var v: word
+    for v = 0 to nvar - 1 do
+        if vcount[v] == -1 then
+            phase = 1
+            var n: word = ev(vcexpr[v], 27, 0)
+            if (n <= 0) + (n > 14348907) > -2 then
+                gfail()
+                print_str("an array length must be positive")
+                die()
+            end
+            vcount[v] = n
+            if vninit[v] > n then
+                gfail()
+                print_str("more initial values than elements")
+                die()
+            end
+        end
+    end
+end
+
+func declaration()
+    var is_const_decl: word = 0
+    var w: word = size_width(tv)
+    if sinfo[tv] == 4 then
+        is_const_decl = 1
+        w = 81
+    end
+    nxt()
+    if (tk != k_name) + ((sinfo[namev()] >= 1) + (sinfo[namev()] <= 12) > 1) > -2 then
+        perr()
+        print_str("expected a variable name")
+        die()
+    end
+    var s: word = tv
+    nxt()
+    var is_array: word = 0
+    var count: word = 0
+    if (is_const_decl == 0) + (tk == k_punct) + (tv == '[') > 2 then
+        is_array = 1
+        nxt()
+        if (tk != k_punct) + (tv != ']') > -2 then
+            count = parse_expr(0)
+        end
+        expect(']')
+    end
+    var init: word = lptop
+    var ninit: word = 0
+    var str: word = 0
+    if (tk == k_op) + (tv == o_assign) > 1 then
+        nxt()
+        if tk == k_str then
+            if is_array == 0 then
+                perr()
+                print_str("a string needs an array")
+                die()
+            end
+            str = 1
+            init = ts
+            ninit = tsn
+            nxt()
+        elif (tk == k_punct) + (tv == '{') > 1 then
+            if is_array == 0 then
+                perr()
+                print_str("a list needs an array")
+                die()
+            end
+            nxt()
+            while true do
+                if ninit > 0 then
+                    expect(',')
+                end
+                if lptop >= lpcap then
+                    too_big()
+                end
+                lpool[lptop] = parse_expr(0)
+                lptop += 1
+                ninit += 1
+                if (tk == k_punct) + (tv == '}') > 1 then
+                    break
+                end
+            end
+            expect('}')
+        else
+            if lptop >= lpcap then
+                too_big()
+            end
+            lpool[lptop] = parse_expr(0)
+            lptop += 1
+            ninit = 1
+        end
+    elif is_const_decl == 1 then
+        perr()
+        print_str("a constant needs a value")
+        die()
+    end
+    var c: word = 1
+    if is_array == 1 then
+        c = ninit
+        if count != 0 then
+            c = -1
+        elif c == 0 then
+            perr()
+            print_str("an array needs a length or an initializer")
+            die()
+        end
+    end
+    if sdecl[s] != 0 then
+        perr()
+        print_str("duplicated name")
+        die()
+    end
+    ndecl += 1
+    if ndecl >= dcap then
+        too_big()
+    end
+    sdecl[s] = ndecl
+    dsym[ndecl] = s
+    if is_const_decl == 1 then
+        var e: word = lpool[init]
+        lptop = init
+        if nkind[e] == e_num then
+            dkind[ndecl] = 4
+            dval[ndecl] = nval[e]
+            ntop = e
+        else
+            dkind[ndecl] = 0
+            dval[ndecl] = e
+        end
+        return
+    end
+    if nvar >= vcap then
+        too_big()
+    end
+    if w == 9 then
+        dkind[ndecl] = 1
+    elif w == 27 then
+        dkind[ndecl] = 2
+    else
+        dkind[ndecl] = 3
+    end
+    dval[ndecl] = nvar
+    vdecl[nvar] = ndecl
+    vcount[nvar] = c
+    vcexpr[nvar] = count
+    vninit[nvar] = ninit
+    vinit[nvar] = init
+    vstr[nvar] = str
+    nvar += 1
+end
+
+func reg_operand(): word
+    expect_reg()
+    var r: word = tv
+    nxt()
+    return r
+end
+
+func label_operand(): word
+    expect_label()
+    var s: word = tv
+    nxt()
+    return label_ref(s, -1)
+end
+
+func instruction()
+    var m: word = tv
+    var op: word = mnop[m]
+    var f: word = mnfmt[m]
+    var a: word
+    var b: word
+    var e: word
+    nxt()
+    if f == 0 then
+        emit(op, 0, 0)
+    elif f == 1 then
+        a = reg_operand()
+        if (op == 7) + ((a + 4) / 9 != 3) > 1 then
+            gfail()
+            print_str("JR needs a word register")
+            die()
+        end
+        emit(op, a, 0)
+    elif f == 2 then
+        a = reg_operand()
+        expect(',')
+        emit(op, a, reg_operand())
+    elif (f == 3) + (f == 4) > -2 then
+        a = reg_operand()
+        expect(',')
+        e = parse_expr(0)
+        if op == op_ldi then
+            emit_imm(op, a, e, view_trits((a + 4) / 9))
+        else
+            emit_imm(op, a, e, 27)
+        end
+    elif f == 5 then
+        a = reg_operand()
+        expect(',')
+        expect('[')
+        b = 0
+        e = 0
+        if tk == k_reg then
+            b = tv
+            nxt()
+            if (tk == k_op) + ((tv == o_plus) + (tv == o_minus) > -2) > 1 then
+                var negative: word = tv
+                nxt()
+                e = parse_level(5)
+                if negative == o_minus then
+                    var n: word = node(e_unary)
+                    nop[n] = o_minus
+                    na[n] = e
+                    e = n
+                end
+            end
+        else
+            e = parse_expr(0)
+        end
+        expect(']')
+        if e == 0 then
+            emit_fixed(op, a, b, 0)
+        else
+            emit_imm(op, a + 81 * b, e, 27)
+        end
+    elif f == 6 then
+        emit_jump(op, 0, label_operand())
+    elif f == 7 then
+        var rel: word = mnrel[m]
+        if rel != 0 then
+            emit_jump(op, rel - 2 + 3, label_operand())
+        else
+            if orel[opv()] == 0 then
+                perr()
+                print_str("expected a relation (<, =, >, <=, >=, !=)")
+                die()
+            end
+            a = orel[tv] - 10
+            nxt()
+            expect(',')
+            emit_jump(op, a, label_operand())
+        end
+    elif f == 8 then
+        a = label_operand()
+        expect(',')
+        b = label_operand()
+        expect(',')
+        emit_br3(a, b, label_operand())
+    else
+        emit_imm(op, 0, parse_expr(0), 27)
+    end
+end
+
+func expect_label()
+    if tk != k_label then
+        perr()
+        print_str("expected a label")
+        die()
+    end
+end
+
+func expect_reg()
+    if tk != k_reg then
+        perr()
+        print_str("expected a register")
+        die()
+    end
+end
+
+func statement()
+    gl = tl
+    gc = tc
+    var mark: word = ntop
+    qtop = 0
+    retain = 0
+    var s: word
+    if tk == k_label then
+        s = tv
+        if (s == sym_cont) + (s == sym_endl) > -2 then
+            perr()
+            print_str("Continue and End are reserved labels")
+            die()
+        end
+        if internal == 0 then
+            internal = 1
+            size_arrays()
+        end
+        nxt()
+        var l: word = label_of(s)
+        if lplaced[l] == 1 then
+            gfail()
+            print_str("duplicated label")
+            die()
+        end
+        place(l)
+        defl[ndef] = l
+        defs[ndef] = s
+        ndef += 1
+        return
+    end
+    if tk == k_mnem then
+        if internal == 0 then
+            perr()
+            print_str("instructions must come after the first label")
+            die()
+        end
+        instruction()
+        if retain == 0 then
+            ntop = mark
+        end
+        return
+    end
+    var info: word = 0
+    if tk == k_name then
+        info = sinfo[tv]
+        var decl: word = 0
+        if info == 4 then
+            decl = 1
+        elif (info >= 1) + (info <= 3) > 1 then
+            if internal == 0 then
+                decl = 1
+            elif peek() == k_name then
+                decl = 1
+            end
+        end
+        if decl == 1 then
+            if internal == 1 then
+                perr()
+                print_str("declarations must come before the first label")
+                die()
+            end
+            declaration()
+            return
+        end
+    end
+    if internal == 0 then
+        perr()
+        print_str("statements must come after the first label")
+        die()
+    end
+    var e: word
+    if info == 7 then
+        nxt()
+        e = parse_expr(0)
+        if is_const(e) == 0 then
+            gfail()
+            print_str("call needs a constant service number")
+            die()
+        end
+        phase = 1
+        emit_fixed(op_sys, 0, 0, ev(e, 27, 0))
+    elif info == 8 then
+        nxt()
+        var direct: word = 0
+        if tk == k_label then
+            if (peek() == k_nl) + (qk == k_eof) > -2 then
+                direct = 1
+            end
+        end
+        if direct == 1 then
+            s = tv
+            nxt()
+            emit_jump(op_jmp, 0, label_ref(s, -1))
+        else
+            e = parse_expr(1)
+            if nkind[e] != e_quat then
+                gfail()
+                print_str("goto needs a label or a quaternary operator yielding labels")
+                die()
+            end
+            gen_goto(e)
+        end
+    elif info == 9 then
+        nxt()
+        expect_label()
+        s = tv
+        nxt()
+        emit_jump(op_jsr, 0, label_ref(s, -1))
+    elif info == 10 then
+        nxt()
+        emit(op_ret, 0, 0)
+    elif (info == 11) + (info == 12) > -2 then
+        nxt()
+        expect_reg()
+        if info == 11 then
+            emit(op_push, tv, 0)
+        else
+            emit(op_pop, tv, 0)
+        end
+        nxt()
+    elif (info == 5) + (info == 6) > -2 then
+        nxt()
+        var address: word
+        var reg: word
+        if info == 5 then
+            address = parse_level(5)
+            reg = parse_primary()
+        else
+            reg = parse_primary()
+            address = parse_expr(0)
+        end
+        if nkind[reg] != e_reg then
+            perr()
+            print_str("expected a register")
+            die()
+        end
+        var mem: word = node(e_mem)
+        na[mem] = address
+        nval[mem] = view_trits((nval[reg] + 4) / 9)
+        if info == 5 then
+            gen_assign(mem, o_assign, reg)
+        else
+            gen_assign(reg, o_assign, mem)
+        end
+    else
+        var t: word = parse_primary()
+        if (nkind[t] == e_num) + (nkind[t] == e_addr) > -2 then
+            gfail()
+            print_str("this cannot be assigned to")
+            die()
+        end
+        if oasg[opv()] == 0 then
+            perr()
+            print_str("expected an assignment")
+            die()
+        end
+        var op: word = oasg[tv]
+        nxt()
+        e = parse_expr(0)
+        gen_assign(t, op, e)
+    end
+    if retain == 0 then
+        ntop = mark
+    end
+end
+
+func init_tables()
+    var a: word
+    var ah: word
+    var al: word
+    var b: word
+    for a = 0 to 255 do
+        ah = 256 * (a / 2)
+        al = a % 2
+        x8[256 * a] = a
+        for b = 1 to 255 do
+            if b % 2 == al then
+                x8[256 * a + b] = 2 * x8[ah + b / 2]
+            else
+                x8[256 * a + b] = 2 * x8[ah + b / 2] + 1
+            end
+        end
+    end
+    var c0: word
+    var c1: word
+    var c2: word
+    var c3: word
+    var low: word
+    for a = 0 to 255 do
+        c0 = a
+        c1 = 0
+        c2 = 0
+        c3 = 0
+        for b = 1 to 8 do
+            low = c0 % 2
+            c0 = c0 / 2 + c1 % 2 * 128
+            c1 = c1 / 2 + c2 % 2 * 128
+            c2 = c2 / 2 + c3 % 2 * 128
+            c3 = c3 / 2
+            if low == 1 then
+                c0 = x8[256 * c0 + 32]
+                c1 = x8[256 * c1 + 131]
+                c2 = x8[256 * c2 + 184]
+                c3 = x8[256 * c3 + 237]
+            end
+        end
+        ct0[a] = c0
+        ct1[a] = c1
+        ct2[a] = c2
+        ct3[a] = c3
+    end
+    cr0 = 255
+    cr1 = 255
+    cr2 = 255
+    cr3 = 255
+    for init_tables_n = -121 to 121 do
+        cl5[init_tables_n + 121] = codes(init_tables_n, 5)
+    end
+    for init_tables_n = -40 to 40 do
+        ch4[init_tables_n + 40] = codes(init_tables_n, 4)
+    end
+    p4[0] = 1
+    p4[1] = 4
+    p4[2] = 16
+    p4[3] = 64
+    for init_tables_n = 0 to obcap - 1 do
+        fives[init_tables_n] = 85
+    end
+end
+
+func low_trit(v: word): word
+    var t: word = v % 3
+    if t == 2 then
+        return -1
+    elif t == -2 then
+        return 1
+    end
+    return t
+end
+
+func codes(v: word, n: word): word
+    codes_r = 0
+    codes_p = 1
+    for codes_i = 1 to n do
+        codes_t = low_trit(v)
+        codes_r += (codes_t + 1) * codes_p
+        v = (v - codes_t) / 3
+        codes_p *= 4
+    end
+    return codes_r
+end
+
+func flush()
+    fk = 0
+    while fk < obn do
+        fi = x8[256 * cr0 + ob[fk]]
+        cr0 = x8[256 * cr1 + ct0[fi]]
+        cr1 = x8[256 * cr2 + ct1[fi]]
+        cr2 = x8[256 * cr3 + ct2[fi]]
+        cr3 = ct3[fi]
+        fk += 1
+    end
+    if write(oh, ob, obn) != obn then
+        fail_io()
+    end
+    obn = 0
+end
+
+func put(b: word)
+    if counting == 1 then
+        cnt += 1
+        return
+    end
+    ob[obn] = b
+    obn += 1
+    if obn == obcap then
+        flush()
+    end
+end
+
+func le(v: word, n: word)
+    var i: word
+    for i = 1 to n do
+        put(v % 256)
+        v /= 256
+    end
+end
+
+func num(v: word)
+    if counting == 1 then
+        cnt += ndig(v)
+        return
+    end
+    gv = v
+    if gv < 0 then
+        put('-')
+        gv = -gv
+    end
+    gn = 0
+    while true do
+        dbuf[gn] = gv % 10
+        gn += 1
+        gv /= 10
+        if gv == 0 then
+            break
+        end
+    end
+    while gn > 0 do
+        gn -= 1
+        ob[obn] = dbuf[gn] + '0'
+        obn += 1
+        if obn == obcap then
+            flush()
+        end
+    end
+end
+
+func ndig(v: word): word
+    if v < 0 then
+        return 1 + ndig(-v)
+    end
+    if v < 10 then
+        return 1
+    elif v < 100 then
+        return 2
+    elif v < 1000 then
+        return 3
+    elif v < 10000 then
+        return 4
+    elif v < 100000 then
+        return 5
+    elif v < 1000000 then
+        return 6
+    elif v < 10000000 then
+        return 7
+    end
+    var n: word = 7
+    while v >= 10000000 do
+        n += 1
+        v /= 10
+    end
+    return n
+end
+var plo: word
+
+func pack(t: word)
+    plo = t % 243
+    if plo > 121 then
+        plo -= 243
+    elif plo < -121 then
+        plo += 243
+    end
+    pacc += (cl5[plo + 121] + ch4[(t - plo) / 243 + 40] * 1024) * p4[pnb]
+    gv = pacc % 256
+    ob[obn] = gv
+    obn += 1
+    if obn == obcap then
+        flush()
+    end
+    pacc /= 256
+    gv = pacc % 256
+    ob[obn] = gv
+    obn += 1
+    if obn == obcap then
+        flush()
+    end
+    pacc /= 256
+    pnb += 1
+    if pnb == 4 then
+        gv = pacc % 256
+    ob[obn] = gv
+        obn += 1
+        if obn == obcap then
+            flush()
+        end
+        pacc /= 256
+        pnb = 0
+    end
+end
+
+func pack_end()
+    if pnb > 0 then
+        var i: word
+        for i = pnb to 3 do
+            pacc += p4[i]
+        end
+        put(pacc)
+        pacc = 0
+        pnb = 0
+    end
+end
+
+func wrap9(v: word): word
+    var r: word = v % 19683
+    if r > 9841 then
+        r -= 19683
+    elif r < -9841 then
+        r += 19683
+    end
+    return r
+end
+
+var pw: word
+var pt: word
+
+func put_word(w: word)
+    pw = w
+    pt = pw % 19683
+    if pt > 9841 then
+        pt -= 19683
+    elif pt < -9841 then
+        pt += 19683
+    end
+    pack(pt)
+    pw = (pw - pt) / 19683
+    pt = pw % 19683
+    if pt > 9841 then
+        pt -= 19683
+    elif pt < -9841 then
+        pt += 19683
+    end
+    pack(pt)
+    pack((pw - pt) / 19683)
+end
+
+func br3_size(b: word): word
+    if bst[b] == 0 then
+        return 6
+    end
+    return 15 + 3 * (bsl[3 * b] + bsl[3 * b + 1] + bsl[3 * b + 2])
+end
+
+func layout()
+    layout_a = 0
+    layout_k = 0
+    for fi = 0 to ni - 1 do
+        while (layout_k < npl) + (pitem[layout_k] == fi) > 1 do
+            laddr[plab[layout_k]] = layout_a
+            layout_k += 1
+        end
+        gv = ikind[fi]
+        if gv == 3 then
+            layout_a += br3_size(ival[fi])
+        elif gv >= 10 then
+            layout_a += 6
+        else
+            layout_a += 3
+        end
+    end
+    while layout_k < npl do
+        laddr[plab[layout_k]] = layout_a
+        layout_k += 1
+    end
+    code_end = layout_a
+    for layout_v = 0 to nvar - 1 do
+        vaddr[layout_v] = layout_a
+        layout_a += vcount[layout_v] * (dwidth(vdecl[layout_v]) / 9)
+    end
+    data_end = layout_a
+    layout_ready = 1
+end
+
+func expr_width(k: word): word
+    if k == 5 then
+        return 9
+    elif k == 6 then
+        return 18
+    elif k == 7 then
+        return 27
+    end
+    return 81
+end
+
+var rimm: word
+
+func resolve(final: word): word
+    resolve_changed = 0
+    resolve_a = 0
+    for resolve_i = 0 to ni - 1 do
+        resolve_kk = ikind[resolve_i]
+        resolve_k = resolve_kk % 10
+        resolve_lf = resolve_kk / 10
+        if resolve_kk == 3 then
+            resolve_sz = br3_size(ival[resolve_i])
+        else
+            resolve_sz = 3 + 3 * resolve_lf
+        end
+        if resolve_k == 3 then
+            resolve_nx = resolve_a + 6
+        else
+            resolve_nx = resolve_a + 3 + 3 * resolve_lf
+        end
+        rimm = 0
+        if resolve_k == 1 then
+            rimm = ival[resolve_i]
+        elif resolve_k == 2 then
+            rimm = laddr[ival[resolve_i]] - resolve_nx
+        elif resolve_k == 4 then
+            rimm = vaddr[ival[resolve_i]]
+        elif resolve_k >= 5 then
+            phase = 1
+            rimm = ev(ival[resolve_i], expr_width(resolve_k), 0)
+            if (final == 1) + (in_dest(rimm, expr_width(resolve_k)) == 0) > 1 then
+                gfail()
+                print_str("value does not fit in the destination")
+                die()
+            end
+        elif resolve_k == 3 then
+            resolve_b = ival[resolve_i]
+            if bst[resolve_b] == 0 then
+                for resolve_j = 0 to 2 do
+                    if fits(laddr[bl[3 * resolve_b + resolve_j]] - resolve_nx, 9841) == 0 then
+                        bst[resolve_b] = 1
+                        resolve_changed = 1
+                    end
+                end
+            end
+            if bst[resolve_b] == 1 then
+                resolve_at = resolve_nx
+                for resolve_j = 0 to 2 do
+                    resolve_snx = resolve_at + 3 + 3 * bsl[3 * resolve_b + resolve_j]
+                    if (bsl[3 * resolve_b + resolve_j] == 0) + (fits(laddr[bl[3 * resolve_b + resolve_j]] - resolve_snx, 2391484) == 0) > 1 then
+                        bsl[3 * resolve_b + resolve_j] = 1
+                        resolve_changed = 1
+                    end
+                    resolve_at = resolve_snx
+                end
+            end
+        end
+        if (resolve_k != 3) + (resolve_k != 0) + (resolve_lf == 0) > 2 then
+            if fits(rimm, 2391484) == 0 then
+                ikind[resolve_i] = resolve_kk + 10
+                resolve_changed = 1
+            end
+        end
+        resolve_a += resolve_sz
+    end
+    return resolve_changed
+end
+
+func emit_code()
+    emit_code_a = 0
+    for emit_code_i = 0 to ni - 1 do
+        emit_code_kk = ikind[emit_code_i]
+        emit_code_k = emit_code_kk % 10
+        emit_code_lf = emit_code_kk / 10
+        if emit_code_k == 3 then
+            emit_code_b = ival[emit_code_i]
+            emit_code_nx = emit_code_a + 6
+            put_word(9 + 531441)
+            if bst[emit_code_b] == 0 then
+                emit_code_o0 = laddr[bl[3 * emit_code_b]] - emit_code_nx
+                emit_code_o1 = laddr[bl[3 * emit_code_b + 1]] - emit_code_nx
+                emit_code_o2 = laddr[bl[3 * emit_code_b + 2]] - emit_code_nx
+                put_word(emit_code_o0 + emit_code_o1 * 19683 + emit_code_o2 * 387420489)
+            else
+                emit_code_o0 = 0
+                emit_code_o1 = 3 + 3 * bsl[3 * emit_code_b]
+                emit_code_o2 = emit_code_o1 + 3 + 3 * bsl[3 * emit_code_b + 1]
+                put_word(emit_code_o0 + emit_code_o1 * 19683 + emit_code_o2 * 387420489)
+                emit_code_at = emit_code_nx
+                for emit_code_j = 0 to 2 do
+                    emit_code_snx = emit_code_at + 3 + 3 * bsl[3 * emit_code_b + emit_code_j]
+                    if bsl[3 * emit_code_b + emit_code_j] == 1 then
+                        put_word(4 + 531441)
+                        put_word(laddr[bl[3 * emit_code_b + emit_code_j]] - emit_code_snx)
+                    else
+                        put_word(4 + 1594323 * (laddr[bl[3 * emit_code_b + emit_code_j]] - emit_code_snx))
+                    end
+                    emit_code_at = emit_code_snx
+                end
+            end
+            emit_code_a += br3_size(emit_code_b)
+        else
+            emit_code_nx = emit_code_a + 3 + 3 * emit_code_lf
+            rimm = 0
+            if emit_code_k == 1 then
+                rimm = ival[emit_code_i]
+            elif emit_code_k == 2 then
+                rimm = laddr[ival[emit_code_i]] - emit_code_nx
+            elif emit_code_k == 4 then
+                rimm = vaddr[ival[emit_code_i]]
+            elif emit_code_k >= 5 then
+                rimm = ev(ival[emit_code_i], expr_width(emit_code_k), 0)
+            end
+            if emit_code_lf == 1 then
+                put_word(ibase[emit_code_i] + 531441)
+                put_word(rimm)
+            else
+                put_word(ibase[emit_code_i] + 1594323 * rimm)
+            end
+            emit_code_a = emit_code_nx
+        end
+    end
+end
+
+var jm: tryte[3200]
+var jc: tryte[100]
+var jlevels: word
+var xv: word[4]
+var yv: word[4]
+
+func crc_step(b: word)
+    fi = x8[256 * yv[0] + b]
+    yv[0] = x8[256 * yv[1] + ct0[fi]]
+    yv[1] = x8[256 * yv[2] + ct1[fi]]
+    yv[2] = x8[256 * yv[3] + ct2[fi]]
+    yv[3] = ct3[fi]
+end
+
+func apply(j: word, with_const: word)
+    for apply_m = 0 to 3 do
+        if with_const == 1 then
+            yv[apply_m] = jc[4 * j + apply_m]
+        else
+            yv[apply_m] = 0
+        end
+    end
+    apply_base = 128 * j
+    for apply_k = 0 to 3 do
+        apply_v = xv[apply_k]
+        for apply_t = 0 to 7 do
+            if apply_v % 2 == 1 then
+                yv[0] = x8[256 * yv[0] + jm[apply_base]]
+                yv[1] = x8[256 * yv[1] + jm[apply_base + 1]]
+                yv[2] = x8[256 * yv[2] + jm[apply_base + 2]]
+                yv[3] = x8[256 * yv[3] + jm[apply_base + 3]]
+            end
+            apply_v /= 2
+            apply_base += 4
+        end
+    end
+end
+
+func jump_level(j: word)
+    var i: word
+    var m: word
+    if j == 0 then
+        for i = 0 to 31 do
+            for m = 0 to 3 do
+                yv[m] = 0
+            end
+            yv[i / 8] = p2(i % 8)
+            crc_step(0)
+            for m = 0 to 3 do
+                jm[4 * i + m] = yv[m]
+            end
+        end
+        for m = 0 to 3 do
+            yv[m] = 0
+        end
+        crc_step(85)
+        for m = 0 to 3 do
+            jc[m] = yv[m]
+        end
+        return
+    end
+    var src: word = 128 * (j - 1)
+    for i = 0 to 31 do
+        for m = 0 to 3 do
+            xv[m] = jm[src + 4 * i + m]
+        end
+        apply(j - 1, 0)
+        for m = 0 to 3 do
+            jm[128 * j + 4 * i + m] = yv[m]
+        end
+    end
+    for m = 0 to 3 do
+        xv[m] = jc[4 * (j - 1) + m]
+    end
+    apply(j - 1, 1)
+    for m = 0 to 3 do
+        jc[4 * j + m] = yv[m]
+    end
+end
+
+func p2(n: word): word
+    var r: word = 1
+    var i: word
+    for i = 1 to n do
+        r *= 2
+    end
+    return r
+end
+
+func crc_jump(bytes: word)
+    crc_jump_j = 0
+    crc_jump_probe = bytes
+    while crc_jump_probe > 0 do
+        if crc_jump_j >= 24 then
+            too_big()
+        end
+        if crc_jump_j >= jlevels then
+            jump_level(crc_jump_j)
+            jlevels = crc_jump_j + 1
+        end
+        crc_jump_probe /= 2
+        crc_jump_j += 1
+    end
+    crc_jump_j = 0
+    xv[0] = cr0
+    xv[1] = cr1
+    xv[2] = cr2
+    xv[3] = cr3
+    while bytes > 0 do
+        if bytes % 2 == 1 then
+            apply(crc_jump_j, 1)
+            xv[0] = yv[0]
+            xv[1] = yv[1]
+            xv[2] = yv[2]
+            xv[3] = yv[3]
+        end
+        bytes /= 2
+        crc_jump_j += 1
+    end
+    cr0 = xv[0]
+    cr1 = xv[1]
+    cr2 = xv[2]
+    cr3 = xv[3]
+end
+
+func zeros(z: word)
+    while (z > 0) + (pnb != 0) > 1 do
+        pack(0)
+        z -= 1
+    end
+    zeros_g = z / 4
+    if zeros_g >= 256 then
+        flush()
+        zeros_rest = 9 * zeros_g
+        crc_jump(zeros_rest)
+        while zeros_rest > 0 do
+            zeros_n = zeros_rest
+            if zeros_n > obcap then
+                zeros_n = obcap
+            end
+            if write(oh, fives, zeros_n) != zeros_n then
+                fail_io()
+            end
+            zeros_rest -= zeros_n
+        end
+        z -= 4 * zeros_g
+    end
+    while z > 0 do
+        pack(0)
+        z -= 1
+    end
+end
+
+func put_big(v: word, k: word)
+    for put_big_i = 1 to k do
+        put_big_t = wrap9(v)
+        pack(put_big_t)
+        v = (v - put_big_t) / 19683
+    end
+end
+
+func var_values(v: word): word
+    if vstr[v] == 1 then
+        return vninit[v]
+    end
+    if (vcount[v] == 1) + (vninit[v] >= 1) > 1 then
+        return 1
+    end
+    return vninit[v]
+end
+
+func check_data()
+    phase = 1
+    for check_data_v = 0 to nvar - 1 do
+        check_data_n = var_values(check_data_v)
+        if check_data_n > vcount[check_data_v] then
+            check_data_n = vcount[check_data_v]
+        end
+        for check_data_j = 0 to check_data_n - 1 do
+            if vstr[check_data_v] == 1 then
+                if (dwidth(vdecl[check_data_v]) == 9) + (spool[vinit[check_data_v] + check_data_j] > 9841) > 1 then
+                    gfail()
+                    print_str("a character does not fit in a tryte")
+                    die()
+                end
+            else
+                check_data_x = ev(lpool[vinit[check_data_v] + check_data_j], dwidth(vdecl[check_data_v]), 0)
+                if in_dest(check_data_x, dwidth(vdecl[check_data_v])) == 0 then
+                    gfail()
+                    print_str("value does not fit in the variable")
+                    die()
+                end
+            end
+        end
+    end
+end
+
+func emit_data()
+    for emit_data_v = 0 to nvar - 1 do
+        emit_data_k = dwidth(vdecl[emit_data_v]) / 9
+        emit_data_n = var_values(emit_data_v)
+        if emit_data_n > vcount[emit_data_v] then
+            emit_data_n = vcount[emit_data_v]
+        end
+        for emit_data_j = 0 to emit_data_n - 1 do
+            if vstr[emit_data_v] == 1 then
+                put_big(spool[vinit[emit_data_v] + emit_data_j], emit_data_k)
+            else
+                put_big(ev(lpool[vinit[emit_data_v] + emit_data_j], dwidth(vdecl[emit_data_v]), 0), emit_data_k)
+            end
+        end
+        zeros((vcount[emit_data_v] - emit_data_n) * emit_data_k)
+    end
+end
+
+func put_name(s: word)
+    put('"')
+    for put_name_i = 0 to slen[s] - 1 do
+        if (npool[sstart[s] + put_name_i] == '"') + (npool[sstart[s] + put_name_i] == '\\') > -2 then
+            put('\\')
+        end
+        put(npool[sstart[s] + put_name_i])
+    end
+    put('"')
+end
+
+func put_str(s: tryte[], n: word)
+    var i: word
+    for i = 0 to n - 1 do
+        put(s[i])
+    end
+end
+
+func emit_symbols()
+    put_str("{\"labels\":{", 11)
+    for emit_symbols_i = 0 to ndef - 1 do
+        if emit_symbols_i > 0 then
+            put(',')
+        end
+        put_name(defs[emit_symbols_i])
+        put(':')
+        num(laddr[defl[emit_symbols_i]])
+    end
+    put_str("},\"variables\":{", 15)
+    for emit_symbols_i = 0 to nvar - 1 do
+        if emit_symbols_i > 0 then
+            put(',')
+        end
+        put_name(dsym[vdecl[emit_symbols_i]])
+        put_str(":{\"address\":", 12)
+        num(vaddr[emit_symbols_i])
+        put_str(",\"width\":", 9)
+        num(dwidth(vdecl[emit_symbols_i]))
+        put_str(",\"count\":", 9)
+        num(vcount[emit_symbols_i])
+        put('}')
+    end
+    put_str("}}", 2)
+end
+
+func raw(b: word)
+    ob[obn] = b
+    obn += 1
+    if obn == obcap then
+        flush()
+    end
+end
+
+var adig: word[24]
+var alen: word
+var lbuf: word[48]
+var lbn: word
+
+func addr_reset()
+    for fk = 0 to 23 do
+        adig[fk] = 0
+    end
+    alen = 1
+end
+
+func addr_add(n: word)
+    adig[0] += n
+    fk = 0
+    while adig[fk] >= 10 do
+        gv = adig[fk] / 10
+        adig[fk] -= 10 * gv
+        adig[fk + 1] += gv
+        fk += 1
+    end
+    if fk >= alen then
+        alen = fk + 1
+    end
+end
+
+func item_bytes(i: word): word
+    gv = ikind[i]
+    if gv == 3 then
+        return br3_size(ival[i])
+    elif gv >= 10 then
+        return 6
+    end
+    return 3
+end
+
+func run_text(r: word)
+    lbuf[0] = ','
+    lbn = 1
+    run_num(rline[r])
+    lbuf[lbn] = ','
+    lbn += 1
+    run_num(rcol[r])
+    lbuf[lbn] = ']'
+    lbn += 1
+end
+
+func run_num(v: word)
+    gn = 0
+    while true do
+        dbuf[gn] = v % 10
+        gn += 1
+        v /= 10
+        if v == 0 then
+            break
+        end
+    end
+    while gn > 0 do
+        gn -= 1
+        lbuf[lbn] = dbuf[gn] + '0'
+        lbn += 1
+    end
+end
+
+func emit_map()
+    raw('[')
+    addr_reset()
+    emit_map_run = 0
+    emit_map_left = rcnt[0]
+    run_text(0)
+    for emit_map_i = 0 to ni - 1 do
+        if emit_map_i > 0 then
+            ob[obn] = ','
+            obn += 1
+            if obn == obcap then
+                flush()
+            end
+        end
+        ob[obn] = '['
+        obn += 1
+        if obn == obcap then
+            flush()
+        end
+        emit_map_k = alen
+        while emit_map_k > 0 do
+            emit_map_k -= 1
+            ob[obn] = adig[emit_map_k] + '0'
+            obn += 1
+            if obn == obcap then
+                flush()
+            end
+        end
+        for emit_map_k = 0 to lbn - 1 do
+            ob[obn] = lbuf[emit_map_k]
+            obn += 1
+            if obn == obcap then
+                flush()
+            end
+        end
+        addr_add(item_bytes(emit_map_i))
+        emit_map_left -= 1
+        if emit_map_left == 0 then
+            emit_map_run += 1
+            emit_map_left = rcnt[emit_map_run]
+            run_text(emit_map_run)
+        end
+    end
+    raw(']')
+end
+
+func map_length(): word
+    map_length_total = 1
+    addr_reset()
+    map_length_run = 0
+    map_length_left = rcnt[0]
+    run_text(0)
+    for map_length_i = 0 to ni - 1 do
+        map_length_total += 2 + alen + lbn
+        addr_add(item_bytes(map_length_i))
+        map_length_left -= 1
+        if map_length_left == 0 then
+            map_length_run += 1
+            map_length_left = rcnt[map_length_run]
+            run_text(map_length_run)
+        end
+    end
+    return map_length_total
+end
+func segment(kind: word, trytes: word, bytes: word)
+    put(kind)
+    le(0, 7)
+    le(0, 8)
+    le(trytes, 8)
+    le(bytes, 8)
+end
+
+func read_line(path: tryte[]): word
+    var n: word = 0
+    var c: word = read_char()
+    while (c != 10) + (eof() == false) > 1 do
+        if n >= 1024 then
+            fail_io()
+        end
+        path[n] = c
+        n += 1
+        c = read_char()
+    end
+    return n
+end
+
+func main()
+    init_chars()
+    init_ops()
+    init_names()
+    inpath_n = read_line(inpath)
+    outpath_n = read_line(outpath)
+    if (inpath_n == 0) + (outpath_n == 0) > -2 then
+        print_str("usage: input path and output path on separate lines of standard input\n")
+        exit(2)
+    end
+    inh = open(inpath, inpath_n, 0)
+    if inh < 0 then
+        print_str(inpath, inpath_n)
+        print_str(": error: cannot open the source\n")
+        exit(1)
+    end
+    halt_label = new_label()
+    fill()
+    nxt()
+    while tk != k_eof do
+        if tk == k_nl then
+            nxt()
+        else
+            statement()
+            if (tk != k_nl) + (tk != k_eof) > 1 then
+                perr()
+                print_str("expected the end of the line")
+                die()
+            end
+        end
+    end
+    close(inh)
+    if internal == 0 then
+        size_arrays()
+    end
+    gl = 0
+    gc = 0
+    place(halt_label)
+    emit(op_halt, 0, 0)
+    phase = 1
+    var l: word
+    for l = 1 to nlab do
+        if lplaced[l] == 0 then
+            gfail()
+            print_str("unknown label")
+            die()
+        end
+    end
+    var iteration: word = 0
+    var settled: word = 0
+    while (iteration < 64) + (settled == 0) > 1 do
+        layout()
+        if resolve(0) == 0 then
+            settled = 1
+        end
+        iteration += 1
+    end
+    if settled == 0 then
+        gl = 1
+        gc = 1
+        gfail()
+        print_str("the program layout did not settle")
+        die()
+    end
+    resolve(1)
+    check_data()
+    init_tables()
+    counting = 1
+    cnt = 0
+    emit_symbols()
+    var symbols_length: word = cnt
+    counting = 0
+    var map_bytes: word = map_length()
+    oh = open(outpath, outpath_n, 1)
+    if oh < 0 then
+        fail_io()
+    end
+    put_str("TERN", 4)
+    put(1)
+    put(0)
+    put(1)
+    put(0)
+    le(0, 8)
+    le(3, 4)
+    segment(1, data_end, (data_end * 9 + 3) / 4)
+    segment(2, 0, symbols_length)
+    segment(3, 0, map_bytes)
+    emit_code()
+    emit_data()
+    pack_end()
+    emit_symbols()
+    emit_map()
+    flush()
+    ob[0] = 255 - cr0
+    ob[1] = 255 - cr1
+    ob[2] = 255 - cr2
+    ob[3] = 255 - cr3
+    if write(oh, ob, 4) != 4 then
+        fail_io()
+    end
+    close(oh)
+end

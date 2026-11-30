@@ -1,0 +1,27 @@
+var g: word = 1
+
+func bump(): word
+    g = g * 10
+    print_char('b')
+    return g
+end
+
+func tag(c: word): word
+    print_char(c)
+    return c - 'a'
+end
+
+func pair(a: word, b: word, c: word): word
+    return a * 10000 + b * 100 + c
+end
+
+func main()
+    print(g + bump())
+    print_char(' ')
+    print(pair(tag('a'), tag('b'), tag('c')))
+    print_char(' ')
+    print(pair(g, bump(), g))
+    print_char(' ')
+    print(tag('x') - tag('y') * tag('z'))
+    print_char('\n')
+end

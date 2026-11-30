@@ -1,0 +1,4 @@
+# error: 3:5 unknown function 'launch'
+func main()
+    launch(1)
+end

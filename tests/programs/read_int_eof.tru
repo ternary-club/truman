@@ -1,0 +1,20 @@
+func main()
+    var total: word = 0
+    var count: word = 0
+    print(eof())
+    var v: word = read_int()
+    while not eof() do
+        total += v
+        count += 1
+        v = read_int()
+    end
+    print_char(' ')
+    print(v)
+    print_char(' ')
+    print(eof())
+    print_char(' ')
+    print(count)
+    print_char(' ')
+    print(total)
+    print_char('\n')
+end

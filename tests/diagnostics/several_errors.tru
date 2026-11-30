@@ -1,0 +1,8 @@
+# error: 5:5 unknown name 'x'
+# error: 6:14 expected an expression
+# error: 7:19 unknown name 'z'
+func main()
+    x = 1
+    print(1 +)
+    var y: word = z
+end

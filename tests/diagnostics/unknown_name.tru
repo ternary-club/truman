@@ -1,0 +1,4 @@
+# error: 3:11 unknown name 'missing'
+func main()
+    print(missing)
+end

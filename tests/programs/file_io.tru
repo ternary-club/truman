@@ -1,0 +1,22 @@
+var path: tryte[9] = "notes.txt"
+var buffer: tryte[16]
+
+func main()
+    var h: word = open(path, len(path), 1)
+    print(h >= 0)
+    print_char(' ')
+    print(write(h, "ternary\n", 8))
+    print_char(' ')
+    print(close(h))
+    print_char(' ')
+    h = open(path, len(path), 0)
+    var n: word = read(h, buffer, 16)
+    print(n)
+    print_char(' ')
+    print_str(buffer, n)
+    print(read(h, buffer, 16))
+    print_char(' ')
+    close(h)
+    print(open("absent.txt", 10, 0) < 0)
+    print_char('\n')
+end

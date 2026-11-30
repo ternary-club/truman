@@ -1,0 +1,7 @@
+# error: 6:7 f needs a word array
+func f(a: word[])
+end
+var b: tryte[2]
+func main()
+    f(b)
+end

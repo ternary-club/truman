@@ -1,0 +1,6 @@
+# error: 3:5 return needs a value
+func f(): word
+    return
+end
+func main()
+end

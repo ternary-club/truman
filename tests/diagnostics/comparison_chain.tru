@@ -1,0 +1,4 @@
+# error: 3:17 comparisons do not chain
+func main()
+    print(1 < 2 < 3)
+end

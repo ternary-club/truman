@@ -1,0 +1,3 @@
+# error: 2:6 main takes no parameters and returns no value
+func main(x: word)
+end

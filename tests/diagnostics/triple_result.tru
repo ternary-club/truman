@@ -1,0 +1,6 @@
+# error: 2:6 a function cannot return a triple
+func f(): triple
+    return 1
+end
+func main()
+end

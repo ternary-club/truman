@@ -1,0 +1,11 @@
+func main()
+    var i: word = 0
+    while true do
+        i += 1
+        if i == 3 then
+            print(i)
+            return
+        end
+    end
+    print_str("not reached")
+end

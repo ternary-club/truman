@@ -1,0 +1,30 @@
+func classify(c: trit, d: trit)
+    if c then
+        print_char('a')
+    elif d then
+        print_char('b')
+    else
+        print_char('c')
+    end
+end
+
+func main()
+    classify(true, true)
+    classify(unknown, true)
+    classify(false, true)
+    classify(unknown, unknown)
+    classify(false, false)
+    if unknown then
+        print_char('x')
+    end
+    if 2 > 1 then
+        print_char('y')
+    end
+    if 5 then
+        print_char('z')
+    end
+    if -5 then
+        print_char('w')
+    end
+    print_char('\n')
+end

@@ -1,0 +1,13 @@
+func main()
+    var c: word = read_char()
+    while not eof() do
+        if c >= 'a' and c <= 'z' then
+            c = c - 'a' + 'A'
+        end
+        print_char(c)
+        c = read_char()
+    end
+    print_char('|')
+    print(read_char())
+    print_char('\n')
+end

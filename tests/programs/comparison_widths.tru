@@ -1,0 +1,25 @@
+var big: word = 20000
+var small: word = 1000
+
+func flag(t: tryte): tryte
+    return t
+end
+
+func below(a: word, b: word): trit
+    return a < b
+end
+
+func main()
+    var t: trit = big < small
+    print(t)
+    var y: tryte = big > small
+    print(y)
+    print(flag(big == 20000))
+    print(below(big, small))
+    print(below(small, big))
+    t = (big <=> small) + (small <=> big)
+    print(t)
+    t = 0 - (big < small) and (big != small)
+    print(t)
+    print_char('\n')
+end

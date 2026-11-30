@@ -1,0 +1,28 @@
+func three(x: word)
+    when x is
+    less:
+        print_char('<')
+    equal:
+        print_char('=')
+    greater:
+        print_char('>')
+    end
+end
+
+func main()
+    three(-7)
+    three(0)
+    three(12)
+    when 5 - 9 is
+    greater: print_char('G')
+    end
+    when 1 <=> 1 is
+    equal: print_char('E')
+    less: print_char('L')
+    end
+    when unknown is
+    true: print_char('T')
+    false: print_char('F')
+    end
+    print_char('\n')
+end
