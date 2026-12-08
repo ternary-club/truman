@@ -8,10 +8,11 @@ programs.
 - `spec/truman.md`: the TRUMAN v1 language contract. Machine semantics come from TAYLOR's contract
   (`ternary-club/taylor`, `spec/contract.md` and `spec/isa.json`) and expression semantics from TERRY's
   (`ternary-club/terryc`, `spec/terry.md` and `spec/semantics.py`). Neither is repeated here.
-- `spec/truman.qnt`: the Quint model of control flow and the calling convention. It imports TAYLOR's
-  model (`../taylor/spec/taylor.qnt`) and runs the convention's machine code on it. `spec/truman_test.qnt`
-  holds the scenarios and the negative controls (a callee that does not save `3f`, a callee that leaks
-  its frame).
+- `spec/truman.tla`: the TLA+ model of control flow and the calling convention. It instantiates TAYLOR's
+  model (`taylor.tla` and `trits.tla` from `../taylor/spec`) and runs the convention's machine code on it.
+  `spec/random_calls.tla` checks random call sequences. `spec/truman_test.tla` holds the scenarios, and
+  each `spec/truman_test_*.cfg` is a negative control (a callee that does not save `3f`, a callee that
+  leaks its frame, frames that are not contiguous).
 - `tests/programs/`: programs with expectations written from the contract, never recorded from the
   compiler. `tests/diagnostics/`: rejected programs, each headed by its exact `# error: line:column
   message` lines.
@@ -49,19 +50,23 @@ The program runner needs a TAYLOR build at `../taylor/build/taylor` (or `TAYLOR=
 ```sh
 python3 tests/programs_test.py       # compile each program, run it on TAYLOR, compare stop and stdout
 python3 tests/diagnostics_test.py    # exact diagnostics, human and JSON
-quint typecheck spec/truman.qnt && quint test spec/truman_test.qnt
-quint run spec/truman.qnt --invariant invariants --max-samples 10000 --max-steps 30
+npm install -g everystate@0.4.6
+sh spec/check.sh                     # needs ../taylor/spec, or TAYLOR_SPEC=path
 ```
 
-Each `witnessNo...` property in `truman.qnt` must be violated by some run (`quint run --invariant
-witnessNoOverflow`, and so on), which shows overflow, deep recursion and returns are reachable.
+`check.sh` copies TAYLOR's `taylor.tla` and `trits.tla` next to a copy of `spec/` and asserts each exit
+status: the scenarios pass (0), every negative control fails (12), the invariants hold over 10,000 random
+call sequences of 30 steps (`-simulate num=10000 -seed 1 -depth 31`; the state space, with a saved `e`
+per frame, is too large to enumerate), and each `witnesses/witnessNo...cfg` is violated (12) in the same
+sample, which shows overflow, deep recursion and returns are reachable.
 
 Program expectation keys follow TAYLOR's `conformance/README.md`: `stop`, `stdout`, `input`, `memory`
 (default 59049 trytes here, so the 6,561-tryte frame stack and the hardware stack fit) and `budget`
 (default 1,000,000). `"files": true` runs the program with `--allow-files` in a fresh directory.
 
-CI runs model checks when `spec/` changes and builds and runs both corpora and the bootstrap fixed point
-on every push, against the `v1.0.0` tags of TAYLOR and TERRYC checked out side by side.
+CI runs model checks when `spec/` changes, against TAYLOR's model at the commit pinned in
+`.github/workflows/spec.yml`, and builds and runs both corpora and the bootstrap fixed point on every
+push, against the `v1.0.0` tags of TAYLOR and TERRYC checked out side by side.
 
 ## Bootstrapping
 

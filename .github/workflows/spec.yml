@@ -17,24 +17,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: ternary-club/taylor
-          ref: v1.0.0
+          ref: 29930d44ec3e6e5bdc9cd6b5a994674cbea234bd
           path: taylor
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install -g @informalsystems/quint@0.35.0
-      - working-directory: truman
-        run: quint typecheck spec/truman.qnt && quint typecheck spec/truman_test.qnt
-      - working-directory: truman
-        run: quint test spec/truman_test.qnt
-      - name: Invariants over random call sequences
-        working-directory: truman
-        run: quint run spec/truman.qnt --invariant invariants --max-samples 10000 --max-steps 30
-      - name: Every outcome is reachable
-        working-directory: truman
-        run: |
-          for w in witnessNoOverflow witnessNoDeepRecursion witnessNoReturn; do
-            if quint run spec/truman.qnt --invariant "$w" --max-samples 10000 --max-steps 30 >/dev/null; then
-              echo "$w was never violated: outcome unreachable"; exit 1
-            fi
-          done
+      - run: npm install -g everystate@0.4.6
+      - name: Scenarios, negative controls, random call sequences and witnesses
+        run: sh truman/spec/check.sh

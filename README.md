@@ -39,14 +39,14 @@ end
   reproduce their own builds byte for byte, so the whole toolchain rebuilds itself on the ternary machine.
 
 **Contract**
-- A written language contract, a Quint model of control flow and the calling convention linked to the
+- A written language contract, a TLA+ model of control flow and the calling convention linked to the
   TAYLOR machine model, and a corpus of programs whose expected output comes from the contract.
 
 ## Parts
 
 | Part | What it is |
 |---|---|
-| `spec/` | The TRUMAN v1 language contract and its Quint model |
+| `spec/` | The TRUMAN v1 language contract and its TLA+ model |
 | `src/`, `include/` | The compiler library |
 | `cli/` | The `truman` command |
 | `tests/` | Programs run on TAYLOR, and rejected programs with their diagnostics |
