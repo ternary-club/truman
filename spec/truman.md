@@ -8,9 +8,10 @@ Machine semantics come from TAYLOR's contract (`taylor/spec/contract.md`, `taylo
 expression semantics from TERRY's (`terryc/spec/terry.md`, `terryc/spec/semantics.py`). This document
 defines only what TRUMAN adds. The executable parts of the contract are:
 
-- `truman.qnt`: a Quint model of control flow and the calling convention (frames, arguments, results,
-  callee-saved rows, recursion, frame-stack overflow), linked to the TAYLOR model. `truman_test.qnt`
-  holds its scenarios and negative controls.
+- `truman.tla`: a TLA+ model of control flow and the calling convention (frames, arguments, results,
+  callee-saved rows, recursion, frame-stack overflow), linked to the TAYLOR model. `random_calls.tla`
+  runs random call sequences against its invariants, and `truman_test.tla` holds its scenarios, with a
+  negative control in each `truman_test_*.cfg`.
 - `tests/programs/`: programs with expectations written from this contract, run on TAYLOR through the
   shared seam.
 - `tests/diagnostics/`: programs TRUMAN rejects, each with its exact diagnostics.
